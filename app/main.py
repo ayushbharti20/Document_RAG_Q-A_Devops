@@ -19,6 +19,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 import psycopg
+from pydantic import BaseModel, Field, field_validator
 
 from app.config import get_settings
 from app.db import get_db_connection, init_db
@@ -26,6 +27,7 @@ from app.services.chunking import chunk_text
 from app.services.embeddings import embed_texts, load_embedding_model
 from app.services.health import run_health_checks
 from app.services.pdf import PDFExtractionError, extract_pages_from_pdf
+from app.services.retrieval import retrieve_chunks
 from app.services.vectors import (
     delete_document_vectors,
     ensure_collection,
@@ -86,9 +88,29 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.APP_NAME,
-    version="0.3.0",
+    version="0.4.0",
     lifespan=lifespan,
 )
+
+
+class SearchRequest(BaseModel):
+    """Request body for POST /search."""
+
+    question: str
+    top_k: int | None = Field(default=None, ge=1, le=20)
+    document_id: int | None = None
+
+    @field_validator("question")
+    @classmethod
+    def validate_question(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Question must not be empty or whitespace.")
+        if len(cleaned) > settings.MAX_QUESTION_CHARS:
+            raise ValueError(
+                f"Question exceeds maximum length of {settings.MAX_QUESTION_CHARS} characters."
+            )
+        return cleaned
 
 
 @app.get("/health", tags=["health"])
@@ -425,3 +447,58 @@ def delete_document(document_id: int) -> dict[str, Any]:
         file_path.unlink(missing_ok=True)
 
     return {"deleted": True, "id": document_id}
+
+
+@app.post("/search", tags=["search"])
+def search_documents(payload: SearchRequest) -> dict[str, Any]:
+    """Embed a question and return the top matching document chunks from Qdrant.
+
+    Uses plain `def` because embedding and Qdrant/Postgres calls are blocking.
+    """
+    if app.state.embedding_model is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Embedding model is not loaded.",
+        )
+
+    effective_top_k = payload.top_k if payload.top_k is not None else settings.TOP_K
+    if not (1 <= effective_top_k <= 20):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="top_k must be between 1 and 20.",
+        )
+
+    # If filtering by document_id, verify the document exists in Postgres
+    if payload.document_id is not None:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id FROM documents WHERE id = %s;",
+                    (payload.document_id,),
+                )
+                if cur.fetchone() is None:
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail=f"Document {payload.document_id} not found.",
+                    )
+
+    try:
+        results = retrieve_chunks(
+            question=payload.question,
+            embedding_model=app.state.embedding_model,
+            settings=settings,
+            top_k=effective_top_k,
+            document_id=payload.document_id,
+        )
+    except Exception as exc:
+        logger.exception("Vector search failed: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Vector search failed (Qdrant unavailable): {exc}",
+        ) from exc
+
+    return {
+        "question": payload.question,
+        "top_k": effective_top_k,
+        "results": results,
+    }

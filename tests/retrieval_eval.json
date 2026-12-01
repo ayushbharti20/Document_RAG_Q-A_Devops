@@ -1,0 +1,102 @@
+{
+  "answerable": [
+    {
+      "id": "ans_1",
+      "question": "Who founded the Zorblax project?",
+      "expected_phrase": "Maria Santos",
+      "style": "literal"
+    },
+    {
+      "id": "ans_2",
+      "question": "What was the electrical capacity of the Hellisheidi Geothermal Plant?",
+      "expected_phrase": "303 megawatts",
+      "style": "literal"
+    },
+    {
+      "id": "ans_3",
+      "question": "Where and when did the Zorblax initiative get started?",
+      "expected_phrase": "1987 in Lisbon",
+      "style": "paraphrase"
+    },
+    {
+      "id": "ans_4",
+      "question": "How do radio astronomers improve image sharpness across huge distances?",
+      "expected_phrase": "combining arrays of dishes",
+      "style": "paraphrase"
+    },
+    {
+      "id": "ans_5",
+      "question": "How deep below the surface was carbon dioxide injected in Iceland's mineral storage trial?",
+      "expected_phrase": "500 meters",
+      "style": "paraphrase"
+    },
+    {
+      "id": "ans_6",
+      "question": "Which traditional navigator sailed the Hokulea without modern electronics?",
+      "expected_phrase": "Mau Piailug",
+      "style": "paraphrase"
+    },
+    {
+      "id": "ans_7",
+      "question": "How many directional segments make up a traditional Pacific star compass?",
+      "expected_phrase": "32 directional houses",
+      "style": "paraphrase"
+    },
+    {
+      "id": "ans_8",
+      "question": "Who was the lead designer behind Japan's original Series 0 bullet train?",
+      "expected_phrase": "Hideo Shima",
+      "style": "paraphrase"
+    },
+    {
+      "id": "ans_9",
+      "question": "Which deep-diving vessel first located black smokers near the Galapagos?",
+      "expected_phrase": "Alvin",
+      "style": "paraphrase"
+    },
+    {
+      "id": "ans_10",
+      "question": "What organism allows giant tubeworms to survive near boiling ocean vents without sunlight?",
+      "expected_phrase": "sulfur-oxidizing bacteria",
+      "style": "paraphrase"
+    },
+    {
+      "id": "ans_11",
+      "question": "Who designed the earliest slanted italic letters for the Aldine Press?",
+      "expected_phrase": "Francesco Griffo",
+      "style": "paraphrase"
+    }
+  ],
+  "unanswerable": [
+    {
+      "id": "unans_off_1",
+      "question": "What is the best hydration ratio for baking sourdough bread?",
+      "category": "off_topic"
+    },
+    {
+      "id": "unans_off_2",
+      "question": "Who won the 2022 FIFA World Cup final in Qatar?",
+      "category": "off_topic"
+    },
+    {
+      "id": "unans_off_3",
+      "question": "How do you configure BGP peering on a Cisco router?",
+      "category": "off_topic"
+    },
+    {
+      "id": "unans_near_1",
+      "question": "In what year was Zorblax founder Maria Santos born?",
+      "category": "near_miss"
+    },
+    {
+      "id": "unans_near_2",
+      "question": "How many million dollars did the Hellisheidi Geothermal Plant cost to construct?",
+      "category": "near_miss"
+    },
+    {
+      "id": "unans_near_3",
+      "question": "How many passengers could fit inside a single Series 0 Shinkansen car?",
+      "category": "near_miss"
+    }
+  ]
+}

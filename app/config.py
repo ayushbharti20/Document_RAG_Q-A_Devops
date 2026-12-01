@@ -46,7 +46,12 @@ class Settings(BaseSettings):
     EMBED_BATCH_SIZE: int = 32
     HF_HOME: str = "/app/hf_cache"
 
-    # --- LLM (loaded in Phase 4) ---
+    # --- Semantic Search ---
+    TOP_K: int = 3
+    MAX_QUESTION_CHARS: int = 500
+    SEARCH_MIN_SCORE: float = 0.0
+
+    # --- LLM (loaded in Phase 5) ---
     LLM_MODEL: str = "Qwen/Qwen2.5-1.5B-Instruct"
 
     # Read from a local .env file when running outside Docker; ignore unknown vars.
