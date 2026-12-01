@@ -1,0 +1,17 @@
+- name: Base setup for all servers
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: Docker on the application server
+  hosts: app
+  become: true
+  roles:
+    - docker
+
+- name: Deploy the RAG application
+  hosts: app
+  become: true
+  roles:
+    - app

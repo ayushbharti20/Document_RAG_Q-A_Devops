@@ -38,3 +38,9 @@ vault_pass*
 .idea/
 .DS_Store
 Thumbs.db
+
+tfplan
+*.tfplan
+crash.log
+
+infra/ansible/inventory.ini

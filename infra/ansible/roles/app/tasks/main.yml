@@ -1,0 +1,50 @@
+- name: Clone or update the application repository
+  ansible.builtin.git:
+    repo: "{{ app_repo_url }}"
+    dest: "{{ app_dir }}"
+    version: "{{ app_repo_version }}"
+    force: true
+
+- name: Write the .env file (secrets come from the vault)
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ app_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Build and start the Compose stack (background, no --wait)
+  ansible.builtin.command: docker compose up -d --build
+  args:
+    chdir: "{{ app_dir }}"
+  register: compose_up
+  async: 1800
+  poll: 20
+  changed_when: >-
+    'Created' in compose_up.stderr or
+    'Recreated' in compose_up.stderr or
+    'Started' in compose_up.stderr
+
+- name: Wait until /health returns 200 (model download can take 15+ minutes)
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8000/health
+    status_code: 200
+    timeout: 10
+  register: health
+  until: health.status == 200
+  retries: "{{ health_retries }}"
+  delay: "{{ health_delay }}"
+  changed_when: false
+
+- name: Seed sample.pdf and run the smoke test on the server
+  ansible.builtin.command: >-
+    python3 scripts/smoke_test.py --base-url http://127.0.0.1:8000 --timeout 300
+  args:
+    chdir: "{{ app_dir }}"
+  register: smoke
+  changed_when: false
+
+- name: Show smoke test output
+  ansible.builtin.debug:
+    var: smoke.stdout_lines

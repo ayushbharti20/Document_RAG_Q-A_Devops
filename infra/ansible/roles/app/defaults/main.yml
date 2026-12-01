@@ -1,0 +1,11 @@
+app_repo_url: https://github.com/ayushbharti20/Document_RAG_Q-A_Devops.git
+app_repo_version: main
+app_dir: /opt/rag-app
+app_version: "{{ app_repo_version }}"
+
+# Model profile: "full" = Qwen/Qwen2.5-1.5B-Instruct, "light" = Qwen/Qwen2.5-0.5B-Instruct
+llm_model: Qwen/Qwen2.5-1.5B-Instruct
+llm_dtype: float32
+
+health_retries: 120
+health_delay: 15

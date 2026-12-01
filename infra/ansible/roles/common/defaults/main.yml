@@ -1,0 +1,9 @@
+common_packages:
+  - curl
+  - git
+  - jq
+  - unzip
+  - htop
+  - ca-certificates
+common_timezone: Asia/Kolkata
+swap_size_mb: 1024
