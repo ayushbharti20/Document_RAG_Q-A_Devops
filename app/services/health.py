@@ -59,17 +59,21 @@ def get_model_status(settings: Settings, app_state: Any) -> dict[str, Any]:
 
     Never runs .encode() or generation so /health stays fast.
     """
+    llm_info = _format_model_status(
+        settings.LLM_MODEL,
+        getattr(app_state, "llm_model", None),
+        getattr(app_state, "llm_error", None),
+    )
+    # True if warm-up succeeded, False if it failed, None if skipped (LLM_WARMUP=false)
+    llm_info["warmed_up"] = getattr(app_state, "llm_warmed_up", None)
+
     return {
         "embedding_model": _format_model_status(
             settings.EMBEDDING_MODEL,
             getattr(app_state, "embedding_model", None),
             getattr(app_state, "embedding_error", None),
         ),
-        "llm_model": _format_model_status(
-            settings.LLM_MODEL,
-            getattr(app_state, "llm_model", None),
-            getattr(app_state, "llm_error", None),
-        ),
+        "llm_model": llm_info,
     }
 
 

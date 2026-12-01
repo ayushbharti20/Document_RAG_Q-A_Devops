@@ -16,6 +16,16 @@ A lightweight Retrieval-Augmented Generation (RAG) backend built with **FastAPI*
 > - The pinned `torch==2.5.1+cpu` wheel is for **x86-64 (`amd64`)** CPUs, matching x86 AWS EC2 instance types.
 > - `Qwen/Qwen2.5-1.5B-Instruct` in `float32` uses ~6.3 GB RAM during generation (recommend an 8 GB+ RAM instance such as `t3.large` or `c6i.xlarge`). `bfloat16` is unsuitable on CPUs without AVX-512 BF16 acceleration.
 
+## Using the UI
+
+Open **`http://localhost:8000/`** in your browser once `docker compose ps` shows `api` is `healthy`.
+
+From the web UI you can:
+1. **Monitor health**: live PostgreSQL, Qdrant, embedding, and LLM status (including warm-up state), auto-refreshing every 30 seconds.
+2. **Upload PDFs**: select a PDF and upload it with clear messages for duplicates (`409`), oversized files (`413`), textless PDFs (`422`), and service outages (`503`).
+3. **Manage documents**: view uploaded files and delete any document (with confirmation).
+4. **Ask questions**: scope to all documents or a single document, see a live `Thinking... Xs` timer while the CPU LLM runs, and view the answer, cited sources (filename, page, score), and timings.
+
 ## Quick Start (Docker Compose)
 
 1. **Create your `.env` file** from the template and set a strong `POSTGRES_PASSWORD`:

@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     LLM_THREADS: int = 0
     LLM_MAX_CONCURRENCY: int = 1
     LLM_MAX_QUEUE: int = 2
+    LLM_WARMUP: bool = True
     ASK_MIN_SCORE: float = 0.30
     ASK_QUEUE_TIMEOUT_S: int = 30
 

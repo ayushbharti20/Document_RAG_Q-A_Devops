@@ -20,7 +20,8 @@ import uuid
 
 from fastapi import FastAPI, File, HTTPException, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 import psycopg
 from pydantic import BaseModel, Field, field_validator
 
@@ -29,7 +30,7 @@ from app.db import get_db_connection, init_db
 from app.services.chunking import chunk_text
 from app.services.embeddings import embed_texts, load_embedding_model
 from app.services.health import run_health_checks
-from app.services.llm import REFUSAL_ANSWER, generate_answer, load_llm
+from app.services.llm import REFUSAL_ANSWER, generate_answer, load_llm, warmup_llm
 from app.services.pdf import PDFExtractionError, extract_pages_from_pdf
 from app.services.retrieval import retrieve_chunks
 from app.services.vectors import (
@@ -49,6 +50,7 @@ logger = logging.getLogger(__name__)
 # Read uploaded files in 64 KB blocks so we can enforce MAX_UPLOAD_MB without
 # buffering an oversized file into memory.
 READ_CHUNK_BYTES = 64 * 1024
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 @asynccontextmanager
@@ -74,6 +76,7 @@ async def lifespan(app: FastAPI):
     app.state.llm_model = None
     app.state.llm_tokenizer = None
     app.state.llm_error = None
+    app.state.llm_warmed_up = None
 
     # Bounded concurrency and waiting queue for CPU LLM generation
     app.state.llm_semaphore = threading.BoundedSemaphore(settings.LLM_MAX_CONCURRENCY)
@@ -116,6 +119,22 @@ async def lifespan(app: FastAPI):
             time.perf_counter() - t0,
             effective_threads,
         )
+
+        # Optional realistic warm-up so the first real /ask request is fast
+        if settings.LLM_WARMUP:
+            try:
+                t_warm = time.perf_counter()
+                logger.info("Running LLM warm-up generation...")
+                await run_in_threadpool(warmup_llm, tokenizer, model)
+                app.state.llm_warmed_up = True
+                logger.info("LLM warm-up finished in %.2fs.", time.perf_counter() - t_warm)
+            except Exception as warm_exc:
+                # Never fail startup or /health if warm-up fails
+                logger.warning("LLM warm-up failed (continuing anyway): %s", warm_exc)
+                app.state.llm_warmed_up = False
+        else:
+            logger.info("LLM warm-up skipped (LLM_WARMUP=false).")
+            app.state.llm_warmed_up = None
     except Exception as exc:
         logger.exception("Failed to load LLM: %s", exc)
         app.state.llm_error = str(exc)
@@ -127,9 +146,25 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.APP_NAME,
-    version="0.5.0",
+    version="0.6.0",
     lifespan=lifespan,
 )
+
+# Serve static UI assets (app.js, style.css) from /static
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def serve_ui() -> FileResponse:
+    """Serve the self-contained web UI with strict CSP headers."""
+    return FileResponse(
+        path=STATIC_DIR / "index.html",
+        media_type="text/html",
+        headers={
+            "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 class SearchRequest(BaseModel):

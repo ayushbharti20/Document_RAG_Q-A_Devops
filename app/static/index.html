@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Document Q&amp;A (RAG)</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div>
+      <h1>AI Document Q&amp;A</h1>
+      <p class="subtitle">Local CPU RAG &mdash; FastAPI, PostgreSQL, Qdrant &amp; Qwen2.5</p>
+    </div>
+    <div id="health-badge" class="badge badge-unknown">Checking health...</div>
+  </header>
+
+  <main class="container">
+    <!-- Health Panel -->
+    <section class="card">
+      <div class="card-header">
+        <h2>System Health</h2>
+        <button id="refresh-health-btn" type="button" class="btn btn-secondary">Refresh</button>
+      </div>
+      <div id="health-details" class="health-grid"></div>
+    </section>
+
+    <!-- Upload Panel -->
+    <section class="card">
+      <h2>Upload PDF</h2>
+      <form id="upload-form" class="row-form">
+        <input id="pdf-file-input" type="file" accept=".pdf,application/pdf" required />
+        <button id="upload-btn" type="submit" class="btn btn-primary">Upload PDF</button>
+      </form>
+      <p id="upload-status" class="status-msg" role="status"></p>
+    </section>
+
+    <!-- Documents Panel -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Uploaded Documents</h2>
+        <button id="refresh-docs-btn" type="button" class="btn btn-secondary">Refresh</button>
+      </div>
+      <p id="docs-status" class="status-msg"></p>
+      <ul id="documents-list" class="doc-list"></ul>
+    </section>
+
+    <!-- Ask Panel -->
+    <section class="card">
+      <h2>Ask a Question</h2>
+      <form id="ask-form" class="stack-form">
+        <label for="doc-select">Scope</label>
+        <select id="doc-select">
+          <option value="">All documents</option>
+        </select>
+
+        <label for="question-input">Question</label>
+        <textarea id="question-input" rows="3" placeholder="Ask a question about your uploaded PDFs..." required></textarea>
+
+        <div class="ask-actions">
+          <button id="ask-btn" type="submit" class="btn btn-primary">Ask</button>
+          <span id="ask-timer" class="timer-msg"></span>
+        </div>
+      </form>
+
+      <p id="ask-error" class="status-msg status-error" role="alert"></p>
+
+      <div id="answer-box" class="answer-box hidden">
+        <h3>Answer</h3>
+        <p id="answer-text" class="answer-text"></p>
+
+        <h4>Sources</h4>
+        <ul id="sources-list" class="sources-list"></ul>
+
+        <p id="timings-text" class="timings-text"></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

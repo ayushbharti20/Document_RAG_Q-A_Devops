@@ -110,3 +110,29 @@ def generate_answer(
 
     generated_ids = output_ids[0][input_length:]
     return tokenizer.decode(generated_ids, skip_special_tokens=True).strip()
+
+
+def warmup_llm(tokenizer: Any, model: Any) -> str:
+    """Run one realistic RAG generation at startup to warm CPU/PyTorch caches.
+
+    Uses the exact same generate_answer() path as POST /ask with ~250 words
+    of dummy context so the first real user request isn't ~3x slower.
+    """
+    dummy_paragraph = (
+        "Coastal monitoring stations record tidal heights, barometric pressure, "
+        "and sea surface temperatures every fifteen minutes using automated sensors. "
+        "Engineers calibrate the instruments each spring to maintain accurate "
+        "long-term environmental records across multiple regional harbors. "
+    )
+    dummy_chunks = [
+        {"filename": "warmup.pdf", "page_number": 1, "text": dummy_paragraph * 2},
+        {"filename": "warmup.pdf", "page_number": 2, "text": dummy_paragraph * 2},
+        {"filename": "warmup.pdf", "page_number": 3, "text": dummy_paragraph},
+    ]
+    return generate_answer(
+        tokenizer=tokenizer,
+        model=model,
+        question="How often do coastal monitoring stations record measurements?",
+        chunks=dummy_chunks,
+        max_new_tokens=8,
+    )
