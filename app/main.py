@@ -11,7 +11,10 @@ Exposes:
 from contextlib import asynccontextmanager
 import hashlib
 import logging
+import os
 from pathlib import Path
+import threading
+import time
 from typing import Any
 import uuid
 
@@ -26,6 +29,7 @@ from app.db import get_db_connection, init_db
 from app.services.chunking import chunk_text
 from app.services.embeddings import embed_texts, load_embedding_model
 from app.services.health import run_health_checks
+from app.services.llm import REFUSAL_ANSWER, generate_answer, load_llm
 from app.services.pdf import PDFExtractionError, extract_pages_from_pdf
 from app.services.retrieval import retrieve_chunks
 from app.services.vectors import (
@@ -63,11 +67,19 @@ async def lifespan(app: FastAPI):
         settings.QDRANT_COLLECTION,
     )
 
-    # Load the embedding model once at startup; if loading fails, record the error
-    # so /health reports 503 instead of crashing the whole process.
+    # Load the embedding model and LLM once at startup; record any errors so
+    # /health reports 503 instead of crashing the whole process.
     app.state.embedding_model = None
     app.state.embedding_error = None
     app.state.llm_model = None
+    app.state.llm_tokenizer = None
+    app.state.llm_error = None
+
+    # Bounded concurrency and waiting queue for CPU LLM generation
+    app.state.llm_semaphore = threading.BoundedSemaphore(settings.LLM_MAX_CONCURRENCY)
+    app.state.llm_queue_semaphore = threading.BoundedSemaphore(
+        settings.LLM_MAX_CONCURRENCY + settings.LLM_MAX_QUEUE
+    )
 
     try:
         logger.info("Loading embedding model %s...", settings.EMBEDDING_MODEL)
@@ -81,6 +93,33 @@ async def lifespan(app: FastAPI):
         logger.exception("Failed to load embedding model: %s", exc)
         app.state.embedding_error = str(exc)
 
+    try:
+        t0 = time.perf_counter()
+        logger.info(
+            "Loading LLM %s (dtype=%s, os_cpus=%s, LLM_THREADS=%s)...",
+            settings.LLM_MODEL,
+            settings.LLM_DTYPE,
+            os.cpu_count(),
+            settings.LLM_THREADS,
+        )
+        tokenizer, model, effective_threads = await run_in_threadpool(
+            load_llm,
+            settings.LLM_MODEL,
+            settings.HF_HOME,
+            settings.LLM_DTYPE,
+            settings.LLM_THREADS,
+        )
+        app.state.llm_tokenizer = tokenizer
+        app.state.llm_model = model
+        logger.info(
+            "LLM loaded in %.2fs (effective_threads=%d).",
+            time.perf_counter() - t0,
+            effective_threads,
+        )
+    except Exception as exc:
+        logger.exception("Failed to load LLM: %s", exc)
+        app.state.llm_error = str(exc)
+
     yield
 
     logger.info("Shutting down %s", settings.APP_NAME)
@@ -88,7 +127,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.APP_NAME,
-    version="0.4.0",
+    version="0.5.0",
     lifespan=lifespan,
 )
 
@@ -501,4 +540,129 @@ def search_documents(payload: SearchRequest) -> dict[str, Any]:
         "question": payload.question,
         "top_k": effective_top_k,
         "results": results,
+    }
+
+
+@app.post("/ask", tags=["qa"])
+def ask_documents(payload: SearchRequest) -> dict[str, Any]:
+    """Retrieve relevant chunks and generate a grounded answer using the CPU LLM.
+
+    Uses plain `def` so FastAPI runs it in a worker threadpool. Enforces a
+    bounded waiting queue (LLM_MAX_QUEUE) and concurrency limit (LLM_MAX_CONCURRENCY)
+    so /health is never starved of threads.
+    """
+    t_total_start = time.perf_counter()
+
+    if app.state.embedding_model is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Embedding model is not loaded.",
+        )
+    if app.state.llm_model is None or app.state.llm_tokenizer is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="LLM is not loaded.",
+        )
+
+    effective_top_k = payload.top_k if payload.top_k is not None else settings.TOP_K
+
+    if payload.document_id is not None:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id FROM documents WHERE id = %s;",
+                    (payload.document_id,),
+                )
+                if cur.fetchone() is None:
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail=f"Document {payload.document_id} not found.",
+                    )
+
+    t_ret_start = time.perf_counter()
+    try:
+        results = retrieve_chunks(
+            question=payload.question,
+            embedding_model=app.state.embedding_model,
+            settings=settings,
+            top_k=effective_top_k,
+            document_id=payload.document_id,
+        )
+    except Exception as exc:
+        logger.exception("Vector search failed during /ask: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Vector search failed (Qdrant unavailable): {exc}",
+        ) from exc
+    retrieval_ms = (time.perf_counter() - t_ret_start) * 1000.0
+
+    # Off-topic guard: skip the LLM when no chunks pass ASK_MIN_SCORE
+    if not results or results[0]["score"] < settings.ASK_MIN_SCORE:
+        total_ms = (time.perf_counter() - t_total_start) * 1000.0
+        return {
+            "answer": REFUSAL_ANSWER,
+            "sources": [],
+            "model": settings.LLM_MODEL,
+            "timings_ms": {
+                "retrieval": round(retrieval_ms, 2),
+                "generation": 0.0,
+                "total": round(total_ms, 2),
+            },
+        }
+
+    # Reject immediately if the bounded waiting queue is already full
+    if not app.state.llm_queue_semaphore.acquire(blocking=False):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="LLM queue is full; please try again shortly.",
+        )
+
+    llm_acquired = False
+    try:
+        llm_acquired = app.state.llm_semaphore.acquire(timeout=settings.ASK_QUEUE_TIMEOUT_S)
+        if not llm_acquired:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="LLM is busy; request timed out waiting in queue.",
+            )
+
+        t_gen_start = time.perf_counter()
+        answer = generate_answer(
+            tokenizer=app.state.llm_tokenizer,
+            model=app.state.llm_model,
+            question=payload.question,
+            chunks=results,
+            max_new_tokens=settings.LLM_MAX_NEW_TOKENS,
+        )
+        generation_ms = (time.perf_counter() - t_gen_start) * 1000.0
+    finally:
+        if llm_acquired:
+            app.state.llm_semaphore.release()
+        app.state.llm_queue_semaphore.release()
+
+    # If the model itself refused, return empty sources as well
+    if answer.strip() == REFUSAL_ANSWER:
+        sources: list[dict[str, Any]] = []
+    else:
+        sources = [
+            {
+                "document_id": item["document_id"],
+                "filename": item["filename"],
+                "page_number": item["page_number"],
+                "chunk_index": item["chunk_index"],
+                "score": item["score"],
+            }
+            for item in results
+        ]
+
+    total_ms = (time.perf_counter() - t_total_start) * 1000.0
+    return {
+        "answer": answer,
+        "sources": sources,
+        "model": settings.LLM_MODEL,
+        "timings_ms": {
+            "retrieval": round(retrieval_ms, 2),
+            "generation": round(generation_ms, 2),
+            "total": round(total_ms, 2),
+        },
     }

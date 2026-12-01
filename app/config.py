@@ -51,8 +51,16 @@ class Settings(BaseSettings):
     MAX_QUESTION_CHARS: int = 500
     SEARCH_MIN_SCORE: float = 0.0
 
-    # --- LLM (loaded in Phase 5) ---
+    # --- LLM & /ask Generation ---
     LLM_MODEL: str = "Qwen/Qwen2.5-1.5B-Instruct"
+    LLM_DTYPE: str = "float32"
+    LLM_MAX_NEW_TOKENS: int = 200
+    # 0 means use os.cpu_count() at startup
+    LLM_THREADS: int = 0
+    LLM_MAX_CONCURRENCY: int = 1
+    LLM_MAX_QUEUE: int = 2
+    ASK_MIN_SCORE: float = 0.30
+    ASK_QUEUE_TIMEOUT_S: int = 30
 
     # Read from a local .env file when running outside Docker; ignore unknown vars.
     model_config = SettingsConfigDict(

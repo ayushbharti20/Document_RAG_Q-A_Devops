@@ -1,4 +1,4 @@
-# Pinned Python dependencies for Phase 3
+# Pinned Python dependencies for Phase 5
 # Note: CPU-only torch is installed in its own Dockerfile RUN step using
 # --index-url https://download.pytorch.org/whl/cpu before this file.
 
@@ -10,3 +10,4 @@ qdrant-client==1.12.1
 pypdf==5.1.0
 python-multipart==0.0.20
 sentence-transformers==3.3.1
+transformers==4.57.6

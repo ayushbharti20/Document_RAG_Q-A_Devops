@@ -34,7 +34,6 @@ def check_qdrant(host: str, port: int) -> dict[str, Any]:
         timeout=CONNECT_TIMEOUT_SECONDS,
     )
     try:
-        # Listing collections confirms the Qdrant API is responsive.
         client.get_collections()
         return {"status": "ok"}
     except Exception as exc:
@@ -43,38 +42,34 @@ def check_qdrant(host: str, port: int) -> dict[str, Any]:
         client.close()
 
 
+def _format_model_status(
+    name: str,
+    model_obj: Any,
+    error_detail: str | None,
+) -> dict[str, Any]:
+    if model_obj is not None:
+        return {"name": name, "status": "loaded"}
+    if error_detail:
+        return {"name": name, "status": "error", "detail": error_detail}
+    return {"name": name, "status": "not_loaded"}
+
+
 def get_model_status(settings: Settings, app_state: Any) -> dict[str, Any]:
     """Report whether the embedding and LLM models are loaded in memory.
 
-    Never runs .encode() or inference so /health stays fast.
+    Never runs .encode() or generation so /health stays fast.
     """
-    embedding_loaded = getattr(app_state, "embedding_model", None) is not None
-    embedding_error = getattr(app_state, "embedding_error", None)
-    llm_loaded = getattr(app_state, "llm_model", None) is not None
-
-    if embedding_loaded:
-        embedding_info: dict[str, Any] = {
-            "name": settings.EMBEDDING_MODEL,
-            "status": "loaded",
-        }
-    elif embedding_error:
-        embedding_info = {
-            "name": settings.EMBEDDING_MODEL,
-            "status": "error",
-            "detail": embedding_error,
-        }
-    else:
-        embedding_info = {
-            "name": settings.EMBEDDING_MODEL,
-            "status": "not_loaded",
-        }
-
     return {
-        "embedding_model": embedding_info,
-        "llm_model": {
-            "name": settings.LLM_MODEL,
-            "status": "loaded" if llm_loaded else "not_loaded",
-        },
+        "embedding_model": _format_model_status(
+            settings.EMBEDDING_MODEL,
+            getattr(app_state, "embedding_model", None),
+            getattr(app_state, "embedding_error", None),
+        ),
+        "llm_model": _format_model_status(
+            settings.LLM_MODEL,
+            getattr(app_state, "llm_model", None),
+            getattr(app_state, "llm_error", None),
+        ),
     }
 
 
@@ -88,6 +83,7 @@ def run_health_checks(settings: Settings, app_state: Any) -> tuple[bool, dict[st
         postgres_status["status"] == "ok"
         and qdrant_status["status"] == "ok"
         and models_status["embedding_model"]["status"] == "loaded"
+        and models_status["llm_model"]["status"] == "loaded"
     )
 
     payload = {

@@ -97,6 +97,16 @@
       "id": "unans_near_3",
       "question": "How many passengers could fit inside a single Series 0 Shinkansen car?",
       "category": "near_miss"
+    },
+    {
+      "id": "unans_near_4",
+      "question": "What university did marine biologist Colleen Cavanaugh attend for her PhD?",
+      "category": "near_miss"
+    },
+    {
+      "id": "unans_near_5",
+      "question": "What was the exact street address of the Aldine Press workshop in Venice?",
+      "category": "near_miss"
     }
   ]
 }
