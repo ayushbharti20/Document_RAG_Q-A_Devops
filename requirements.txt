@@ -1,4 +1,4 @@
-# Pinned Python dependencies for Phase 1
+# Pinned Python dependencies for Phase 2
 # CPU-only PyTorch and Hugging Face packages will be added in Phase 3.
 
 fastapi==0.115.6
@@ -6,3 +6,5 @@ uvicorn[standard]==0.34.0
 pydantic-settings==2.7.1
 psycopg[binary]==3.2.3
 qdrant-client==1.12.1
+pypdf==5.1.0
+python-multipart==0.0.20

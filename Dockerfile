@@ -16,9 +16,10 @@ RUN pip install --no-cache-dir --upgrade pip && \
 RUN groupadd --system appgroup && \
     useradd --system --gid appgroup --create-home appuser
 
-# Copy application source code and give ownership to the non-root user
+# Copy application source code, create upload dir, and give ownership to non-root user
 COPY app ./app
-RUN chown -R appuser:appgroup /app
+RUN mkdir -p /app/uploads && \
+    chown -R appuser:appgroup /app
 
 # Switch to the non-root user before starting the server
 USER appuser

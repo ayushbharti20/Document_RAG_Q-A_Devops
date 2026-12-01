@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     QDRANT_HOST: str = "qdrant"
     QDRANT_PORT: int = 6333
 
+    # --- Document Upload & Chunking ---
+    MAX_UPLOAD_MB: int = 10
+    CHUNK_SIZE: int = 500
+    CHUNK_OVERLAP: int = 50
+    UPLOAD_DIR: str = "/app/uploads"
+
     # --- Hugging Face Models (loaded in later phases) ---
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
     LLM_MODEL: str = "Qwen/Qwen2.5-1.5B-Instruct"

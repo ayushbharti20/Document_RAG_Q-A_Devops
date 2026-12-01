@@ -1,15 +1,16 @@
-# AI Document Q&A (RAG) App — Phase 1
+# AI Document Q&A (RAG) App — Phase 2
 
 A lightweight Retrieval-Augmented Generation (RAG) backend built with **FastAPI**, **PostgreSQL**, **Qdrant**, and **Docker Compose**, designed to run on a CPU-only cloud VM.
 
-## Phase 1 Scope
+## Phase 2 Scope
 
-This phase sets up the foundational project structure and container stack:
-- FastAPI service with `GET /health` checking PostgreSQL, Qdrant, and model status
-- Environment-based configuration via `.env` (with a committed `.env.example`)
-- Docker Compose stack (`api`, `postgres`, `qdrant`) where only `api` publishes port `8000`
+- `GET /health` — verifies PostgreSQL, Qdrant, and model status
+- `POST /upload` — accepts a PDF upload (`multipart/form-data`), enforces `MAX_UPLOAD_MB`, extracts text per page via `pypdf`, splits text into word-safe overlapping chunks, and stores `documents` and `chunks` (with `page_number`) in PostgreSQL
+- `GET /documents` — lists uploaded documents
+- `GET /documents/{id}/chunks` — returns ordered chunks for a document
+- Uploaded PDFs are stored under a UUID filename on the `uploads_data` Docker volume
 
-> Document upload, embeddings (`sentence-transformers/all-MiniLM-L6-v2`), CPU-only PyTorch, and LLM generation (`Qwen/Qwen2.5-1.5B-Instruct`) will be added in later phases.
+> Embeddings (`sentence-transformers/all-MiniLM-L6-v2`), Qdrant writes, CPU-only PyTorch, and LLM generation (`Qwen/Qwen2.5-1.5B-Instruct`) will be added in later phases.
 
 ## Project Structure
 
@@ -17,22 +18,25 @@ This phase sets up the foundational project structure and container stack:
 .
 ├── app/
 │   ├── __init__.py
-│   ├── config.py           # Environment variable settings & computed DATABASE_URL
-│   ├── main.py             # FastAPI app & GET /health endpoint
+│   ├── config.py              # Environment variable settings & computed DATABASE_URL
+│   ├── db.py                  # Postgres connection helper & auto-create tables
+│   ├── main.py                # FastAPI app, /health, /upload, /documents endpoints
 │   └── services/
 │       ├── __init__.py
-│       └── health.py       # Postgres, Qdrant, and model readiness checks
-├── .env.example            # Template for required environment variables
+│       ├── chunking.py        # Word-safe text chunking helper
+│       ├── health.py          # Postgres, Qdrant, and model readiness checks
+│       └── pdf.py             # Per-page PDF text extraction with pypdf
+├── tests/
+│   ├── sample.pdf             # Sample PDF for manual upload & Q&A testing
+│   └── test_chunking.py       # Unit tests for chunk_text
+├── .env.example               # Template for required environment variables
 ├── .gitignore
-├── Dockerfile              # Non-root python:3.11-slim image
-├── docker-compose.yml      # api + postgres + qdrant with healthchecks
-├── requirements.txt        # Pinned Python dependencies
+├── Dockerfile                 # Non-root python:3.11-slim image
+├── docker-compose.yml         # api + postgres + qdrant with healthchecks & volumes
+├── requirements.txt           # Pinned runtime Python dependencies
+├── requirements-dev.txt       # Pinned dev/test dependencies (includes pytest)
 └── README.md
 ```
-
-## Prerequisites
-
-- [Docker](https://docs.docker.com/get-docker/) and Docker Compose v2 (`docker compose`)
 
 ## Quick Start (Docker Compose)
 
@@ -47,37 +51,28 @@ This phase sets up the foundational project structure and container stack:
    docker compose up --build -d
    ```
 
-3. **Check service health**:
-   ```bash
-   docker compose ps
-   ```
-   Once `api` is healthy, test the `/health` endpoint:
+3. **Verify health and upload `tests/sample.pdf`**:
    ```bash
    curl http://localhost:8000/health
-   ```
-   Expected response (`200 OK`):
-   ```json
-   {
-     "status": "ok",
-     "checks": {
-       "postgres": { "status": "ok" },
-       "qdrant": { "status": "ok" },
-       "models": {
-         "embedding_model": {
-           "name": "sentence-transformers/all-MiniLM-L6-v2",
-           "status": "not_loaded"
-         },
-         "llm_model": {
-           "name": "Qwen/Qwen2.5-1.5B-Instruct",
-           "status": "not_loaded"
-         }
-       }
-     }
-   }
+   curl -X POST http://localhost:8000/upload -F "file=@tests/sample.pdf"
+   curl http://localhost:8000/documents
+   curl http://localhost:8000/documents/1/chunks
    ```
 
 4. **Stop the stack**:
    ```bash
    docker compose down
    ```
-   *(Add `-v` only if you want to delete the `postgres_data` and `qdrant_data` volumes.)*
+   *(Add `-v` only if you want to delete the `postgres_data`, `qdrant_data`, and `uploads_data` volumes.)*
+
+## Running Unit Tests
+
+Install dev dependencies in a local virtual environment and run `pytest`:
+
+```bash
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+python -m pytest tests/test_chunking.py -v
+```
