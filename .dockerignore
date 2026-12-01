@@ -1,0 +1,20 @@
+# Exclude git, secrets, docs, tests, and local caches from Docker build context
+.git/
+.gitignore
+.env
+.env.*
+docs/
+tests/
+scripts/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+data/
+models/
+.cache/
+hf_cache/
+README.md

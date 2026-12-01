@@ -92,6 +92,7 @@ def run_health_checks(settings: Settings, app_state: Any) -> tuple[bool, dict[st
 
     payload = {
         "status": "ok" if is_healthy else "degraded",
+        "app_version": settings.APP_VERSION,
         "checks": {
             "postgres": postgres_status,
             "qdrant": qdrant_status,

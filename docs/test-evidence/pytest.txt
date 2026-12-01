@@ -1,0 +1,20 @@
+Date: 2026-12-01 18:47:00 +05:30
+Commit: 2b9dcc8
+
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-8.3.4, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: anyio-4.16.0
+collecting ... collected 7 items
+
+tests/test_chunking.py::test_empty_or_whitespace_returns_empty_list PASSED [ 14%]
+tests/test_chunking.py::test_short_text_returns_single_chunk PASSED      [ 28%]
+tests/test_chunking.py::test_prefers_sentence_boundaries PASSED          [ 42%]
+tests/test_chunking.py::test_never_breaks_inside_a_word PASSED           [ 57%]
+tests/test_chunking.py::test_single_word_longer_than_chunk_size_is_not_split PASSED [ 71%]
+tests/test_chunking.py::test_invalid_chunk_parameters_raise_value_error PASSED [ 85%]
+tests/test_embeddings.py::test_embedding_dimension_and_semantic_similarity PASSED [100%]
+
+============================== 7 passed in 9.67s ===============================
+

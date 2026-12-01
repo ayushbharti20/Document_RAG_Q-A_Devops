@@ -645,6 +645,23 @@ def ask_documents(payload: SearchRequest) -> dict[str, Any]:
             },
         }
 
+    # Filter out low-relevance chunks below CONTEXT_MIN_SCORE before prompting the LLM
+    filtered_results = [
+        item for item in results if item["score"] >= settings.CONTEXT_MIN_SCORE
+    ]
+    if not filtered_results:
+        total_ms = (time.perf_counter() - t_total_start) * 1000.0
+        return {
+            "answer": REFUSAL_ANSWER,
+            "sources": [],
+            "model": settings.LLM_MODEL,
+            "timings_ms": {
+                "retrieval": round(retrieval_ms, 2),
+                "generation": 0.0,
+                "total": round(total_ms, 2),
+            },
+        }
+
     # Reject immediately if the bounded waiting queue is already full
     if not app.state.llm_queue_semaphore.acquire(blocking=False):
         raise HTTPException(
@@ -666,7 +683,7 @@ def ask_documents(payload: SearchRequest) -> dict[str, Any]:
             tokenizer=app.state.llm_tokenizer,
             model=app.state.llm_model,
             question=payload.question,
-            chunks=results,
+            chunks=filtered_results,
             max_new_tokens=settings.LLM_MAX_NEW_TOKENS,
         )
         generation_ms = (time.perf_counter() - t_gen_start) * 1000.0
@@ -687,7 +704,7 @@ def ask_documents(payload: SearchRequest) -> dict[str, Any]:
                 "chunk_index": item["chunk_index"],
                 "score": item["score"],
             }
-            for item in results
+            for item in filtered_results
         ]
 
     total_ms = (time.perf_counter() - t_total_start) * 1000.0

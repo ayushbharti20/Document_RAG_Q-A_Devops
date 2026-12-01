@@ -16,6 +16,7 @@ class Settings(BaseSettings):
 
     # --- Application ---
     APP_NAME: str = "doc-qa-rag"
+    APP_VERSION: str = "dev"
     APP_ENV: str = "development"
     LOG_LEVEL: str = "INFO"
     API_HOST: str = "0.0.0.0"
@@ -61,6 +62,7 @@ class Settings(BaseSettings):
     LLM_MAX_QUEUE: int = 2
     LLM_WARMUP: bool = True
     ASK_MIN_SCORE: float = 0.30
+    CONTEXT_MIN_SCORE: float = 0.0
     ASK_QUEUE_TIMEOUT_S: int = 30
 
     # Read from a local .env file when running outside Docker; ignore unknown vars.

@@ -15,11 +15,23 @@ __pycache__/
 venv/
 env/
 
-# Local data and model caches (for future phases)
+# Local data and model caches
 data/
 models/
 .cache/
 hf_cache/
+
+# Terraform and Ansible secrets/state (keep *.tfvars.example)
+*.tfstate
+*.tfstate.*
+.terraform/
+*.pem
+*.key
+*.tfvars
+!*.tfvars.example
+vault_pass*
+.vault_pass*
+*vault-pass*
 
 # IDE and OS files
 .vscode/

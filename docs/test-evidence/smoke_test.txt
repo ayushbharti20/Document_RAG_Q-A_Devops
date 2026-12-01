@@ -1,0 +1,8 @@
+Date: 2026-12-01 18:43:39 +05:30
+Commit: 2b9dcc8
+
+OK: /health 200 (app_version=dev, embedding=loaded, llm=loaded)
+OK: /upload HTTP 409
+OK: /ask 200 -> Maria Santos founded the Zorblax project in 1987 in Lisbon.
+Timings (ms): retrieval=53.46, generation=10742.43, total=10806.17
+

@@ -1,0 +1,34 @@
+Date: 2026-12-01 18:44:19 +05:30
+Commit: 2b9dcc8
+
+
+Evaluating POST /ask against http://api:8000
+
+ID            TYPE       RESULT    GEN_MS  ANSWER
+----------------------------------------------------------------------------------------------------
+ans_1         literal    PASS     10394.2  Maria Santos founded the Zorblax project in 1987 in Lisbon.
+ans_2         literal    PASS     12676.9  The electrical capacity of the Hellisheidi Geothermal Plant is 303 meg
+ans_3         paraphrase PASS      9532.8  The Zorblax project was founded in 1987 in Lisbon by Maria Santos.
+ans_4         paraphrase PASS      8380.9  By combining arrays of dishes across continents, astronomers achieve s
+ans_5         paraphrase PASS      4576.1  500 meters
+ans_6         paraphrase PASS      5022.8  Mau Piailug
+ans_7         paraphrase PASS      7823.9  A traditional Pacific star compass divides the horizon into 32 directi
+ans_8         paraphrase PASS      7554.2  Hideo Shima oversaw the Series 0 electric trainset.
+ans_9         paraphrase PASS     13205.6  The deep-sea submersible Alvin discovered black smoker hydrothermal ve
+ans_10        paraphrase PASS     10757.3  Symbiotic sulfur-oxidizing bacteria allow giant tubeworms to survive n
+ans_11        paraphrase PASS     11866.1  Francesco Griffo designed the earliest slanted italic letters for the 
+unans_off_1   off_topic  PASS         0.0  I don't know based on the provided documents.
+unans_off_2   off_topic  PASS         0.0  I don't know based on the provided documents.
+unans_off_3   off_topic  PASS         0.0  I don't know based on the provided documents.
+unans_near_1  near_miss  PASS      7116.4  I don't know based on the provided documents.
+unans_near_2  near_miss  PASS      6839.5  I don't know based on the provided documents.
+unans_near_3  near_miss  PASS      7262.1  I don't know based on the provided documents.
+unans_near_4  near_miss  PASS      7151.5  I don't know based on the provided documents.
+unans_near_5  near_miss  PASS      7411.1  I don't know based on the provided documents.
+
+--- Summary ---
+Answerable accuracy: 11/11 (100%)
+Off-topic refused:   3/3
+Near-miss refused:   5/5
+Generation time ms -> median: 7823.9, max: 13205.6
+
