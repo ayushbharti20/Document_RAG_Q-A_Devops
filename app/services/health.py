@@ -46,17 +46,31 @@ def check_qdrant(host: str, port: int) -> dict[str, Any]:
 def get_model_status(settings: Settings, app_state: Any) -> dict[str, Any]:
     """Report whether the embedding and LLM models are loaded in memory.
 
-    In Phase 1, models are not loaded yet so both report "not_loaded".
-    Later phases will populate app.state.embedding_model and app.state.llm_model.
+    Never runs .encode() or inference so /health stays fast.
     """
     embedding_loaded = getattr(app_state, "embedding_model", None) is not None
+    embedding_error = getattr(app_state, "embedding_error", None)
     llm_loaded = getattr(app_state, "llm_model", None) is not None
 
-    return {
-        "embedding_model": {
+    if embedding_loaded:
+        embedding_info: dict[str, Any] = {
             "name": settings.EMBEDDING_MODEL,
-            "status": "loaded" if embedding_loaded else "not_loaded",
-        },
+            "status": "loaded",
+        }
+    elif embedding_error:
+        embedding_info = {
+            "name": settings.EMBEDDING_MODEL,
+            "status": "error",
+            "detail": embedding_error,
+        }
+    else:
+        embedding_info = {
+            "name": settings.EMBEDDING_MODEL,
+            "status": "not_loaded",
+        }
+
+    return {
+        "embedding_model": embedding_info,
         "llm_model": {
             "name": settings.LLM_MODEL,
             "status": "loaded" if llm_loaded else "not_loaded",
@@ -73,6 +87,7 @@ def run_health_checks(settings: Settings, app_state: Any) -> tuple[bool, dict[st
     is_healthy = (
         postgres_status["status"] == "ok"
         and qdrant_status["status"] == "ok"
+        and models_status["embedding_model"]["status"] == "loaded"
     )
 
     payload = {

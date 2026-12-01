@@ -52,6 +52,7 @@ services:
       - "8000:8000"
     volumes:
       - uploads_data:/app/uploads
+      - hf_cache:/app/hf_cache
     depends_on:
       postgres:
         condition: service_healthy
@@ -68,9 +69,10 @@ services:
       interval: 10s
       timeout: 4s
       retries: 3
-      start_period: 15s
+      start_period: 120s
 
 volumes:
   postgres_data:
   qdrant_data:
   uploads_data:
+  hf_cache:

@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     # Default host "qdrant" matches the service name in docker-compose.yml.
     QDRANT_HOST: str = "qdrant"
     QDRANT_PORT: int = 6333
+    QDRANT_COLLECTION: str = "documents"
 
     # --- Document Upload & Chunking ---
     MAX_UPLOAD_MB: int = 10
@@ -40,8 +41,12 @@ class Settings(BaseSettings):
     CHUNK_OVERLAP: int = 50
     UPLOAD_DIR: str = "/app/uploads"
 
-    # --- Hugging Face Models (loaded in later phases) ---
+    # --- Embeddings & Hugging Face Cache ---
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
+    EMBED_BATCH_SIZE: int = 32
+    HF_HOME: str = "/app/hf_cache"
+
+    # --- LLM (loaded in Phase 4) ---
     LLM_MODEL: str = "Qwen/Qwen2.5-1.5B-Instruct"
 
     # Read from a local .env file when running outside Docker; ignore unknown vars.

@@ -1,13 +1,15 @@
-"""FastAPI application entrypoint for Phase 2.
+"""FastAPI application entrypoint for Phase 3.
 
 Exposes:
-- GET  /health                   (async, checks Postgres, Qdrant, model status)
-- POST /upload                   (sync, uploads a PDF, extracts text & chunks)
-- GET  /documents                (sync, lists uploaded documents)
-- GET  /documents/{id}/chunks    (sync, returns chunks for a document)
+- GET    /health                   (async, checks Postgres, Qdrant, model status)
+- POST   /upload                   (sync, uploads PDF, deduplicates, chunks, embeds, upserts to Qdrant)
+- GET    /documents                (sync, lists uploaded documents)
+- GET    /documents/{id}/chunks    (sync, returns chunks for a document)
+- DELETE /documents/{id}           (sync, deletes Postgres rows, Qdrant points, and stored PDF)
 """
 
 from contextlib import asynccontextmanager
+import hashlib
 import logging
 from pathlib import Path
 from typing import Any
@@ -16,12 +18,19 @@ import uuid
 from fastapi import FastAPI, File, HTTPException, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
+import psycopg
 
 from app.config import get_settings
 from app.db import get_db_connection, init_db
 from app.services.chunking import chunk_text
+from app.services.embeddings import embed_texts, load_embedding_model
 from app.services.health import run_health_checks
 from app.services.pdf import PDFExtractionError, extract_pages_from_pdf
+from app.services.vectors import (
+    delete_document_vectors,
+    ensure_collection,
+    upsert_chunk_vectors,
+)
 
 settings = get_settings()
 
@@ -41,13 +50,34 @@ async def lifespan(app: FastAPI):
     """Manage startup and shutdown tasks for the FastAPI application."""
     logger.info("Starting %s in %s mode", settings.APP_NAME, settings.APP_ENV)
 
-    # Ensure the upload directory exists and create Postgres tables automatically
     Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
     await run_in_threadpool(init_db)
 
-    # Model placeholders initialized in Phase 1; populated in later phases.
+    # Ensure the Qdrant collection exists before accepting uploads
+    await run_in_threadpool(
+        ensure_collection,
+        settings.QDRANT_HOST,
+        settings.QDRANT_PORT,
+        settings.QDRANT_COLLECTION,
+    )
+
+    # Load the embedding model once at startup; if loading fails, record the error
+    # so /health reports 503 instead of crashing the whole process.
     app.state.embedding_model = None
+    app.state.embedding_error = None
     app.state.llm_model = None
+
+    try:
+        logger.info("Loading embedding model %s...", settings.EMBEDDING_MODEL)
+        app.state.embedding_model = await run_in_threadpool(
+            load_embedding_model,
+            settings.EMBEDDING_MODEL,
+            settings.HF_HOME,
+        )
+        logger.info("Embedding model loaded successfully.")
+    except Exception as exc:
+        logger.exception("Failed to load embedding model: %s", exc)
+        app.state.embedding_error = str(exc)
 
     yield
 
@@ -56,7 +86,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.APP_NAME,
-    version="0.2.0",
+    version="0.3.0",
     lifespan=lifespan,
 )
 
@@ -75,11 +105,17 @@ async def health() -> JSONResponse:
 
 @app.post("/upload", status_code=status.HTTP_201_CREATED, tags=["documents"])
 def upload_document(file: UploadFile = File(...)) -> dict[str, Any]:
-    """Upload a PDF, extract text per page, chunk it, and store metadata in Postgres.
+    """Upload a PDF, deduplicate by SHA-256, chunk per page, embed, and store.
 
-    Uses plain `def` because file I/O, pypdf, and psycopg are blocking; FastAPI
-    automatically runs this handler in a worker threadpool so /health stays fast.
+    Uses plain `def` because file I/O, pypdf, embedding, and DB/Qdrant calls
+    are blocking; FastAPI runs this in a worker threadpool so /health stays fast.
     """
+    if app.state.embedding_model is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Embedding model is not loaded.",
+        )
+
     # Keep original filename only as display metadata; never use it in a file path.
     original_name = Path(file.filename or "").name
     if not original_name.lower().endswith(".pdf"):
@@ -92,16 +128,16 @@ def upload_document(file: UploadFile = File(...)) -> dict[str, Any]:
     upload_dir = Path(settings.UPLOAD_DIR)
     upload_dir.mkdir(parents=True, exist_ok=True)
 
-    # Always save under a server-generated UUID filename
-    dest_path = upload_dir / f"{uuid.uuid4()}.pdf"
+    stored_filename = f"{uuid.uuid4()}.pdf"
+    dest_path = upload_dir / stored_filename
 
     total_bytes = 0
     header_checked = False
+    hasher = hashlib.sha256()
 
     try:
         with dest_path.open("wb") as out_file:
             while True:
-                # Read only up to (max_bytes + 1) total bytes
                 remaining_allowance = (max_bytes + 1) - total_bytes
                 to_read = min(READ_CHUNK_BYTES, remaining_allowance)
                 data = file.file.read(to_read)
@@ -123,6 +159,7 @@ def upload_document(file: UploadFile = File(...)) -> dict[str, Any]:
                         detail=f"File exceeds the {settings.MAX_UPLOAD_MB} MB upload limit.",
                     )
 
+                hasher.update(data)
                 out_file.write(data)
 
         if total_bytes == 0:
@@ -130,6 +167,25 @@ def upload_document(file: UploadFile = File(...)) -> dict[str, Any]:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Uploaded file is empty.",
             )
+
+        file_hash = hasher.hexdigest()
+
+        # Fast-path duplicate check before doing PDF extraction or embedding
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id FROM documents WHERE file_hash = %s;",
+                    (file_hash,),
+                )
+                existing = cur.fetchone()
+                if existing is not None:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail={
+                            "message": "Duplicate file already uploaded.",
+                            "document_id": existing["id"],
+                        },
+                    )
 
         # Extract text page-by-page using pypdf
         try:
@@ -159,30 +215,103 @@ def upload_document(file: UploadFile = File(...)) -> dict[str, Any]:
                 detail="PDF contains no extractable text after chunking.",
             )
 
-        # Save document metadata and all chunks in a single Postgres transaction
+        # Insert Postgres rows inside an uncommitted transaction, embed & upsert to
+        # Qdrant, and only commit Postgres once Qdrant succeeds.
         with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    INSERT INTO documents (filename, page_count, chunk_count)
-                    VALUES (%s, %s, %s)
-                    RETURNING id, filename, uploaded_at, page_count, chunk_count;
-                    """,
-                    (original_name, len(pages), len(chunk_rows)),
-                )
-                doc = cur.fetchone()
+            try:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO documents (filename, stored_filename, file_hash, page_count, chunk_count)
+                        VALUES (%s, %s, %s, %s, %s)
+                        RETURNING id, filename, uploaded_at, page_count, chunk_count;
+                        """,
+                        (original_name, stored_filename, file_hash, len(pages), len(chunk_rows)),
+                    )
+                    doc = cur.fetchone()
 
-                cur.executemany(
-                    """
-                    INSERT INTO chunks (document_id, chunk_index, page_number, text)
-                    VALUES (%s, %s, %s, %s);
-                    """,
-                    [
-                        (doc["id"], idx, page_num, text_piece)
-                        for idx, page_num, text_piece in chunk_rows
-                    ],
+                    inserted_chunks: list[dict[str, Any]] = []
+                    for idx, page_num, text_piece in chunk_rows:
+                        cur.execute(
+                            """
+                            INSERT INTO chunks (document_id, chunk_index, page_number, text)
+                            VALUES (%s, %s, %s, %s)
+                            RETURNING id, document_id, chunk_index, page_number, text;
+                            """,
+                            (doc["id"], idx, page_num, text_piece),
+                        )
+                        inserted_chunks.append(cur.fetchone())
+            except psycopg.errors.UniqueViolation as exc:
+                conn.rollback()
+                # Concurrent duplicate upload hit the UNIQUE index
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT id FROM documents WHERE file_hash = %s;",
+                        (file_hash,),
+                    )
+                    existing = cur.fetchone()
+                existing_id = existing["id"] if existing else None
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={
+                        "message": "Duplicate file already uploaded.",
+                        "document_id": existing_id,
+                    },
+                ) from exc
+
+            # Embed chunks and upsert vectors to Qdrant
+            try:
+                texts = [chunk["text"] for chunk in inserted_chunks]
+                vectors = embed_texts(
+                    app.state.embedding_model,
+                    texts,
+                    batch_size=settings.EMBED_BATCH_SIZE,
                 )
-            conn.commit()
+                upsert_chunk_vectors(
+                    host=settings.QDRANT_HOST,
+                    port=settings.QDRANT_PORT,
+                    collection_name=settings.QDRANT_COLLECTION,
+                    chunks=inserted_chunks,
+                    vectors=vectors,
+                    batch_size=settings.EMBED_BATCH_SIZE,
+                )
+            except Exception as exc:
+                logger.exception("Embedding or Qdrant upsert failed: %s", exc)
+                conn.rollback()
+                # Clean up any partial vectors written for this uncommitted document
+                try:
+                    delete_document_vectors(
+                        settings.QDRANT_HOST,
+                        settings.QDRANT_PORT,
+                        settings.QDRANT_COLLECTION,
+                        doc["id"],
+                    )
+                except Exception:
+                    pass
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail=f"Failed to store vector embeddings: {exc}",
+                ) from exc
+
+            # Commit Postgres; if commit fails, remove the Qdrant points we just wrote
+            try:
+                conn.commit()
+            except Exception as exc:
+                logger.exception("Postgres commit failed after Qdrant upsert: %s", exc)
+                try:
+                    delete_document_vectors(
+                        settings.QDRANT_HOST,
+                        settings.QDRANT_PORT,
+                        settings.QDRANT_COLLECTION,
+                        doc["id"],
+                    )
+                except Exception:
+                    pass
+                conn.rollback()
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail=f"Failed to save document metadata: {exc}",
+                ) from exc
 
         return {
             "id": doc["id"],
@@ -193,7 +322,6 @@ def upload_document(file: UploadFile = File(...)) -> dict[str, Any]:
         }
 
     except Exception:
-        # Remove the stored PDF if validation, extraction, or DB insert failed
         dest_path.unlink(missing_ok=True)
         raise
 
@@ -256,3 +384,44 @@ def get_document_chunks(document_id: int) -> dict[str, Any]:
         "filename": doc["filename"],
         "chunks": chunks,
     }
+
+
+@app.delete("/documents/{document_id}", tags=["documents"])
+def delete_document(document_id: int) -> dict[str, Any]:
+    """Delete a document from Qdrant, PostgreSQL (chunks cascade), and disk."""
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, stored_filename FROM documents WHERE id = %s;",
+                (document_id,),
+            )
+            doc = cur.fetchone()
+            if doc is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Document {document_id} not found.",
+                )
+
+            # Delete vectors from Qdrant first so we don't leave orphaned vectors
+            try:
+                delete_document_vectors(
+                    settings.QDRANT_HOST,
+                    settings.QDRANT_PORT,
+                    settings.QDRANT_COLLECTION,
+                    document_id,
+                )
+            except Exception as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail=f"Failed to delete vectors from Qdrant: {exc}",
+                ) from exc
+
+            cur.execute("DELETE FROM documents WHERE id = %s;", (document_id,))
+        conn.commit()
+
+    # Remove the stored PDF file from the uploads volume if present
+    if doc["stored_filename"]:
+        file_path = Path(settings.UPLOAD_DIR) / doc["stored_filename"]
+        file_path.unlink(missing_ok=True)
+
+    return {"deleted": True, "id": document_id}

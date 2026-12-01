@@ -14,7 +14,7 @@ from app.config import get_settings
 
 
 def init_db() -> None:
-    """Create the documents and chunks tables if they do not exist yet.
+    """Create the documents and chunks tables (and indexes) if missing.
 
     Called once during FastAPI startup so no manual SQL setup is needed.
     """
@@ -26,12 +26,36 @@ def init_db() -> None:
                 CREATE TABLE IF NOT EXISTS documents (
                     id SERIAL PRIMARY KEY,
                     filename TEXT NOT NULL,
+                    stored_filename TEXT,
+                    file_hash TEXT,
                     uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                     page_count INTEGER NOT NULL,
                     chunk_count INTEGER NOT NULL
                 );
                 """
             )
+            # Safe migrations for tables created in Phase 2
+            cur.execute(
+                """
+                ALTER TABLE documents
+                ADD COLUMN IF NOT EXISTS stored_filename TEXT;
+                """
+            )
+            cur.execute(
+                """
+                ALTER TABLE documents
+                ADD COLUMN IF NOT EXISTS file_hash TEXT;
+                """
+            )
+            # Unique index prevents concurrent duplicate uploads from both succeeding.
+            # PostgreSQL allows multiple NULL values in a unique index, so legacy rows stay valid.
+            cur.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_documents_file_hash
+                ON documents (file_hash);
+                """
+            )
+
             cur.execute(
                 """
                 CREATE TABLE IF NOT EXISTS chunks (
@@ -43,7 +67,6 @@ def init_db() -> None:
                 );
                 """
             )
-            # Safe migration if the chunks table existed before page_number was added
             cur.execute(
                 """
                 ALTER TABLE chunks

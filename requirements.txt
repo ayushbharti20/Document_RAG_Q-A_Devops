@@ -1,5 +1,6 @@
-# Pinned Python dependencies for Phase 2
-# CPU-only PyTorch and Hugging Face packages will be added in Phase 3.
+# Pinned Python dependencies for Phase 3
+# Note: CPU-only torch is installed in its own Dockerfile RUN step using
+# --index-url https://download.pytorch.org/whl/cpu before this file.
 
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
@@ -8,3 +9,4 @@ psycopg[binary]==3.2.3
 qdrant-client==1.12.1
 pypdf==5.1.0
 python-multipart==0.0.20
+sentence-transformers==3.3.1
