@@ -1,0 +1,136 @@
+=== BASELINE
+/dev/root        29G   14G   15G  49% /
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.26.229.62 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.26.229.62 closed."
+    ],
+    "stdout": "--- 2026-12-02 17:16:01 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      OK        HARD  AI ANSWER OK - answered in 15.1s and contains 'Maria Santos'\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.022 second response time\r\nCPU Load             OK        HARD  LOAD OK - total load average: 0.05, 0.15, 0.24\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 14.1% available (1096 of 7776 MiB)\r\nRoot Disk            OK        HARD  DISK OK - free space: / 14797MiB (51% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 173 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 17:16:01 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      OK        HARD  AI ANSWER OK - answered in 15.1s and contains 'Maria Santos'",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.022 second response time",
+        "CPU Load             OK        HARD  LOAD OK - total load average: 0.05, 0.15, 0.24",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 14.1% available (1096 of 7776 MiB)",
+        "Root Disk            OK        HARD  DISK OK - free space: / 14797MiB (51% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 173 processes"
+    ]
+}
+=== ACTION 2026-12-02 11:46:08: stage 1, create a 10000 MB file (expect free about 17%, WARNING)
+/dev/root        29G   24G  4.7G  84% /
+=== first forced check (expect Root Disk WARNING, SOFT)
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.26.229.62 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.26.229.62 closed."
+    ],
+    "stdout": "--- 2026-12-02 17:16:54 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      OK        HARD  AI ANSWER OK - answered in 15.4s and contains 'Maria Santos'\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.022 second response time\r\nCPU Load             OK        HARD  LOAD OK - total load average: 0.29, 0.22, 0.26\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 14.1% available (1096 of 7776 MiB)\r\nRoot Disk            WARNING   SOFT  DISK WARNING - free space: / 4797MiB (16% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 172 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 17:16:54 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      OK        HARD  AI ANSWER OK - answered in 15.4s and contains 'Maria Santos'",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.022 second response time",
+        "CPU Load             OK        HARD  LOAD OK - total load average: 0.29, 0.22, 0.26",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 14.1% available (1096 of 7776 MiB)",
+        "Root Disk            WARNING   SOFT  DISK WARNING - free space: / 4797MiB (16% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 172 processes"
+    ]
+}
+=== second forced check (expect Root Disk WARNING, HARD)
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.26.229.62 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.26.229.62 closed."
+    ],
+    "stdout": "--- 2026-12-02 17:17:42 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      OK        HARD  AI ANSWER OK - answered in 14.8s and contains 'Maria Santos'\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.021 second response time\r\nCPU Load             OK        HARD  LOAD OK - total load average: 0.46, 0.29, 0.29\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 14.3% available (1108 of 7776 MiB)\r\nRoot Disk            WARNING   HARD  DISK WARNING - free space: / 4797MiB (16% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 169 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 17:17:42 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      OK        HARD  AI ANSWER OK - answered in 14.8s and contains 'Maria Santos'",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.021 second response time",
+        "CPU Load             OK        HARD  LOAD OK - total load average: 0.46, 0.29, 0.29",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 14.3% available (1108 of 7776 MiB)",
+        "Root Disk            WARNING   HARD  DISK WARNING - free space: / 4797MiB (16% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 169 processes"
+    ]
+}
+=== ACTION 2026-12-02 11:47:49: stage 2, grow the file to 12500 MB (expect free about 8%, CRITICAL)
+/dev/root        29G   26G  2.3G  92% /
+=== first forced check (expect Root Disk CRITICAL, SOFT)
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.26.229.62 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.26.229.62 closed."
+    ],
+    "stdout": "--- 2026-12-02 17:18:35 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      OK        HARD  AI ANSWER OK - answered in 15.3s and contains 'Maria Santos'\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.025 second response time\r\nCPU Load             OK        HARD  LOAD OK - total load average: 0.54, 0.36, 0.31\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 14.1% available (1099 of 7776 MiB)\r\nRoot Disk            CRITICAL  HARD  DISK CRITICAL - free space: / 2297MiB (8% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 175 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 17:18:35 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      OK        HARD  AI ANSWER OK - answered in 15.3s and contains 'Maria Santos'",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.025 second response time",
+        "CPU Load             OK        HARD  LOAD OK - total load average: 0.54, 0.36, 0.31",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 14.1% available (1099 of 7776 MiB)",
+        "Root Disk            CRITICAL  HARD  DISK CRITICAL - free space: / 2297MiB (8% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 175 processes"
+    ]
+}
+=== second forced check (expect Root Disk CRITICAL, HARD)
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.26.229.62 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.26.229.62 closed."
+    ],
+    "stdout": "--- 2026-12-02 17:19:23 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      OK        HARD  AI ANSWER OK - answered in 8.9s and contains 'Maria Santos'\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.019 second response time\r\nCPU Load             OK        HARD  LOAD OK - total load average: 0.52, 0.40, 0.33\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 14.2% available (1101 of 7776 MiB)\r\nRoot Disk            CRITICAL  HARD  DISK CRITICAL - free space: / 2297MiB (8% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 177 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 17:19:23 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      OK        HARD  AI ANSWER OK - answered in 8.9s and contains 'Maria Santos'",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.019 second response time",
+        "CPU Load             OK        HARD  LOAD OK - total load average: 0.52, 0.40, 0.33",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 14.2% available (1101 of 7776 MiB)",
+        "Root Disk            CRITICAL  HARD  DISK CRITICAL - free space: / 2297MiB (8% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 177 processes"
+    ]
+}
+=== app still healthy while the disk is nearly full
+{"status":"ok","app_version":"main","checks":{"postgres":{"status":"ok"},"qdrant":{"status":"ok"},"models":{"embedding_model":{"name":"sentence-transformers/all-MiniLM-L6-v2","status":"loaded"},"llm_model":{"name":"Qwen/Qwen2.5-1.5B-Instruct","status":"loaded","warmed_up":true}}}}
+HTTP 200
+>>> Refresh the Nagios Services page and take a SCREENSHOT (test6-disk.png). Then press Enter: === ACTION 2026-12-02 11:58:40: delete the file
+/dev/root        29G   14G   15G  49% /
+=== recovery check
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.26.229.62 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.26.229.62 closed."
+    ],
+    "stdout": "--- 2026-12-02 17:29:31 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      OK        HARD  AI ANSWER OK - answered in 21.5s and contains 'Maria Santos'\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.064 second response time\r\nCPU Load             OK        HARD  LOAD OK - total load average: 0.42, 0.23, 0.26\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 13.0% available (1012 of 7776 MiB)\r\nRoot Disk            OK        HARD  DISK OK - free space: / 14797MiB (51% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 177 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 17:29:31 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      OK        HARD  AI ANSWER OK - answered in 21.5s and contains 'Maria Santos'",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.064 second response time",
+        "CPU Load             OK        HARD  LOAD OK - total load average: 0.42, 0.23, 0.26",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 13.0% available (1012 of 7776 MiB)",
+        "Root Disk            OK        HARD  DISK OK - free space: / 14797MiB (51% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 177 processes"
+    ]
+}

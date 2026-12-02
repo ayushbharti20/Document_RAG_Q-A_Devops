@@ -149,6 +149,7 @@ All tests ran on the live AWS servers on 1-2 December 2026. Logs are in `docs/te
 | Busy app (queue full) | three requests in flight, then the plugin | instant HTTP 503, reported as WARNING "busy, not broken" | `test2-slow-and-busy.log` |
 | Invalid AI answer | deleted the document the app answers from | `/health` stayed 200 and all stock checks stayed OK; only AI Answer Check went CRITICAL ("refused to answer"); re-uploading `sample.pdf` restored OK | `test3-invalid-answer.log`, `screenshots/test3-invalid-answer.png` |
 | CPU exhaustion | 8 busy-loop processes on the 2-vCPU app server | CPU Load CRITICAL (load 6.95, then 8.90); AI Answer Check slowed from about 15 s to about 50 s and went CRITICAL; memory, disk and Docker stayed OK; after the burners stopped, the AI check returned to OK | `test4-cpu-exhaustion.log`, `screenshots/test4-cpu.png` |
+| Disk exhaustion | 10 GB then 12.5 GB temporary file on the app server (84% then 92% used) | Root Disk WARNING at 16% free, CRITICAL at 8% free (SOFT, then HARD); all other checks and `/health` stayed OK; after deleting the file the disk returned to 49% and Root Disk to OK | `test6-disk-exhaustion.log`, `screenshots/test6-disk.png` |
 | Plugin unit tests | six runs of `check_rag_ask.py` | exit codes 0, 1, 2, 2, 2, 3 as designed | `plugin-tests.log` |
 
 ### Measured baseline on EC2
