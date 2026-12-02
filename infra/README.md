@@ -171,3 +171,38 @@ All tests ran on the live AWS servers on 1-2 December 2026. Logs are in `docs/te
 - Docker publishes port 8000 directly, bypassing the host firewall.
 - The Nagios web password and database password are in an encrypted Ansible Vault; the vault password file is not in git.
 
+
+## Architecture diagram
+
+```mermaid
+flowchart LR
+    user["Operator (my IP /32)"]
+
+    subgraph aws["AWS ap-southeast-2, default VPC"]
+        subgraph mon["rag-devops-monitor (t3.small)"]
+            nagios["Nagios Core 4.4.6 + Apache"]
+            plug["check_rag_ask.py, check_http, check_ping, check_nrpe"]
+        end
+        subgraph app["rag-devops-app (m7i-flex.large)"]
+            nrpe["NRPE agent :5666"]
+            subgraph dock["Docker Compose"]
+                api["api (FastAPI + Qwen 1.5B) :8000"]
+                pg[("postgres")]
+                qd[("qdrant")]
+            end
+        end
+    end
+
+    user -- "SSH 22 / Ansible" --> mon
+    user -- "HTTP 80 (login)" --> nagios
+    user -- "SSH 22 / Ansible" --> app
+    user -- "HTTP 8000" --> api
+    nagios --> plug
+    plug -- "NRPE 5666: load, memory, disk, procs, docker" --> nrpe
+    plug -- "HTTP 8000: /health and /ask" --> api
+    plug -- "ICMP ping" --> app
+    api --> pg
+    api --> qd
+```
+
+Terraform creates the two servers and the security groups; Ansible installs Docker, deploys the stack, and configures NRPE and Nagios. Monitor-to-app traffic uses private IPs and is allowed by security-group references, not IP ranges.
