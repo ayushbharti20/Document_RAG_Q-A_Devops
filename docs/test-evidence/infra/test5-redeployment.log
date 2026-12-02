@@ -1,0 +1,16 @@
+=== BEFORE: value on the server and container start time
+grep: /opt/rag-app/.env: Permission denied
+2026-12-02T10:21:03.716539203Z
+=== ACTION 2026-12-02 10:31:26: redeploy with llm_max_new_tokens=150
+ok: [rag-monitor]
+
+PLAY RECAP *********************************************************************
+rag-app                    : ok=29   changed=2    unreachable=0    failed=0    skipped=3    rescued=0    ignored=0   
+rag-monitor                : ok=18   changed=0    unreachable=0    failed=0    skipped=3    rescued=0    ignored=0   
+
+=== AFTER: value on the server, container start time, value inside the container, health
+grep: /opt/rag-app/.env: Permission denied
+2026-12-02T10:34:44.531973377Z
+150
+{"status":"ok","app_version":"main","checks":{"postgres":{"status":"ok"},"qdrant":{"status":"ok"},"models":{"embedding_model":{"name":"sentence-transformers/all-MiniLM-L6-v2","status":"loaded"},"llm_model":{"name":"Qwen/Qwen2.5-1.5B-Instruct","status":"loaded","warmed_up":true}}}}
+HTTP 200

@@ -9,3 +9,4 @@ llm_dtype: float32
 
 health_retries: 120
 health_delay: 15
+llm_max_new_tokens: 200
