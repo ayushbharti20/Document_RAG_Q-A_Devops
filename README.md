@@ -121,6 +121,10 @@ Open **`http://localhost:8000/`** once `docker compose ps` shows `api` is `healt
   python tests/tools/eval_ask.py --base-url http://localhost:8000
   ```
 
+## Infrastructure and Monitoring (AWS)
+
+The app can be deployed to two AWS EC2 servers with Terraform and Ansible and monitored with Nagios Core, NRPE and a custom AI-health plugin. See [infra/README.md](infra/README.md) for the architecture, deployment steps, monitoring and test evidence.
+
 ## Troubleshooting & Known Limitations
 
 - **First startup takes 2–4 minutes**: Downloading `all-MiniLM-L6-v2` and `Qwen2.5-1.5B-Instruct` (~3.2 GB) into `hf_cache` happens once on first boot (`start_period: 300s`).

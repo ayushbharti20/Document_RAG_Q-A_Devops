@@ -23,7 +23,7 @@ output "app_url" {
 }
 
 output "nagios_url" {
-  value = "http://${aws_instance.monitor.public_ip}/nagios"
+  value = "http://${aws_instance.monitor.public_ip}/nagios4/"
 }
 
 output "ssh_app" {

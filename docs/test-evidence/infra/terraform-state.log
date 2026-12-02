@@ -1,0 +1,42 @@
+=== terraform state list (2026-12-02 11:28:15)
+data.aws_ami.ubuntu
+data.aws_vpc.default
+aws_instance.app
+aws_instance.monitor
+aws_key_pair.main
+aws_security_group.app
+aws_security_group.monitor
+aws_vpc_security_group_egress_rule.app_all
+aws_vpc_security_group_egress_rule.monitor_all
+aws_vpc_security_group_ingress_rule.app_http_me
+aws_vpc_security_group_ingress_rule.app_http_monitor
+aws_vpc_security_group_ingress_rule.app_nrpe
+aws_vpc_security_group_ingress_rule.app_ping_monitor
+aws_vpc_security_group_ingress_rule.app_ssh
+aws_vpc_security_group_ingress_rule.monitor_ssh
+aws_vpc_security_group_ingress_rule.monitor_web
+
+=== terraform plan (expect: No changes)
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.
+
+=== outputs (public IPs are temporary)
+ami_id = "ami-0c66e65aa653719c5"
+app_private_ip = "172.31.46.55"
+app_public_ip = "16.178.71.54"
+app_url = "http://16.178.71.54:8000"
+monitor_private_ip = "172.31.41.249"
+monitor_public_ip = "3.26.229.62"
+nagios_url = "http://3.26.229.62/nagios"
+ssh_app = "ssh -i ~/.ssh/rag-devops ubuntu@16.178.71.54"
+ssh_monitor = "ssh -i ~/.ssh/rag-devops ubuntu@3.26.229.62"
+
+=== plan result (2026-12-02 11:29:19)
+plan exit code: 2  (0 = no changes, 2 = changes)
+
+=== plan after output fix (2026-12-02 11:31:19)
+No changes. Your infrastructure matches the configuration.
+plan exit code: 0  (0 = no changes, 2 = changes)
