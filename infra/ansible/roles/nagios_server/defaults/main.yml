@@ -1,0 +1,4 @@
+# Thresholds for the AI answer check (seconds), set from measured EC2 latency (normal: 15-18 s)
+ai_warn_seconds: 25
+ai_crit_seconds: 45
+ai_timeout_seconds: 50

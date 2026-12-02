@@ -1,0 +1,62 @@
+
+PLAY [Base setup for all servers] **********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-monitor]
+ok: [rag-app]
+
+PLAY [Docker on the application server] ****************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+PLAY [Deploy the RAG application] **********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+PLAY [NRPE agent on the application server] ************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+PLAY [Nagios Core on the monitoring server] ************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-monitor]
+
+TASK [nagios_server : Install Nagios Core, web server and check_nrpe client] ***
+ok: [rag-monitor]
+
+TASK [nagios_server : Create the Nagios web admin user (digest authentication)] ***
+ok: [rag-monitor]
+
+TASK [nagios_server : Apache config for the Nagios web interface (login required)] ***
+ok: [rag-monitor]
+
+TASK [nagios_server : Turn on Nagios web authentication] ***********************
+ok: [rag-monitor]
+
+TASK [nagios_server : Install host, command and service definitions for the RAG app] ***
+ok: [rag-monitor]
+
+TASK [nagios_server : Validate the Nagios configuration before any restart] ****
+ok: [rag-monitor]
+
+TASK [nagios_server : Enable and start Nagios and Apache] **********************
+ok: [rag-monitor] => (item=nagios4)
+ok: [rag-monitor] => (item=apache2)
+
+TASK [nagios_server : Enable the Apache CGI module (needed for the Nagios pages)] ***
+ok: [rag-monitor]
+
+TASK [nagios_server : Create directory for custom Nagios plugins] **************
+ok: [rag-monitor]
+
+TASK [nagios_server : Install the AI answer check plugin] **********************
+ok: [rag-monitor]
+
+PLAY RECAP *********************************************************************
+rag-app                    : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+rag-monitor                : ok=12   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

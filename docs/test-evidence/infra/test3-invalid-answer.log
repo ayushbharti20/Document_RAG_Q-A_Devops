@@ -1,0 +1,80 @@
+=== BEFORE: /health
+{"status":"ok","app_version":"main","checks":{"postgres":{"status":"ok"},"qdrant":{"status":"ok"},"models":{"embedding_model":{"name":"sentence-transformers/all-MiniLM-L6-v2","status":"loaded"},"llm_model":{"name":"Qwen/Qwen2.5-1.5B-Instruct","status":"loaded","warmed_up":true}}}}
+HTTP 200
+sample.pdf document id: 1
+=== ACTION 2026-12-02 06:27:37: delete the document the app answers from
+DELETE /documents/1 -> HTTP 200
+=== AFTER: the stock /health check stays green
+{"status":"ok","app_version":"main","checks":{"postgres":{"status":"ok"},"qdrant":{"status":"ok"},"models":{"embedding_model":{"name":"sentence-transformers/all-MiniLM-L6-v2","status":"loaded"},"llm_model":{"name":"Qwen/Qwen2.5-1.5B-Instruct","status":"loaded","warmed_up":true}}}}
+HTTP 200
+=== custom plugin (expect CRITICAL, exit 2)
+AI ANSWER CRITICAL - app refused to answer (is the document missing?): 'I don't know based on the provided documents.' | response_time=1.276s;25;45;0;50 retrieval_ms=23ms;;;0 generation_ms=0ms;;;0 sources=0;;;0
+plugin exit code: 2
+=== Nagios view, first forced check (expect SOFT)
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.27.37.254 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.27.37.254 closed."
+    ],
+    "stdout": "--- 2026-12-02 11:58:12 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      CRITICAL  SOFT  AI ANSWER CRITICAL - app refused to answer (is the document missing?): 'I don't know based on t\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.023 second response time\r\nCPU Load             OK        HARD  LOAD OK - total load average: 0.29, 0.60, 0.37\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 13.1% available (1019 of 7776 MiB)\r\nRoot Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 167 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 11:58:12 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      CRITICAL  SOFT  AI ANSWER CRITICAL - app refused to answer (is the document missing?): 'I don't know based on t",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.023 second response time",
+        "CPU Load             OK        HARD  LOAD OK - total load average: 0.29, 0.60, 0.37",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 13.1% available (1019 of 7776 MiB)",
+        "Root Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 167 processes"
+    ]
+}
+=== Nagios view, second forced check (expect HARD)
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.27.37.254 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.27.37.254 closed."
+    ],
+    "stdout": "--- 2026-12-02 11:58:45 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      CRITICAL  HARD  AI ANSWER CRITICAL - app refused to answer (is the document missing?): 'I don't know based on t\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.031 second response time\r\nCPU Load             OK        HARD  LOAD OK - total load average: 0.16, 0.53, 0.35\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 13.0% available (1012 of 7776 MiB)\r\nRoot Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 169 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 11:58:45 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      CRITICAL  HARD  AI ANSWER CRITICAL - app refused to answer (is the document missing?): 'I don't know based on t",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.031 second response time",
+        "CPU Load             OK        HARD  LOAD OK - total load average: 0.16, 0.53, 0.35",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 13.0% available (1012 of 7776 MiB)",
+        "Root Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 169 processes"
+    ]
+}
+>>> Refresh the Nagios Services page and take a SCREENSHOT (test3-invalid-answer.png). Press Enter: === ACTION 2026-12-02 06:29:28: FIX by re-uploading sample.pdf (smoke test does upload + ask)
+OK: /health 200 (app_version=main, embedding=loaded, llm=loaded)
+OK: /upload HTTP 201
+OK: /ask 200 -> Maria Santos founded the Zorblax project in 1987 in Lisbon.
+Timings (ms): retrieval=28.21, generation=15026.99, total=15055.26
+=== recovery check
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.27.37.254 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.27.37.254 closed."
+    ],
+    "stdout": "--- 2026-12-02 12:00:29 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      OK        HARD  AI ANSWER OK - answered in 14.9s and contains 'Maria Santos'\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.021 second response time\r\nCPU Load             OK        HARD  LOAD OK - total load average: 0.52, 0.52, 0.36\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 13.0% available (1013 of 7776 MiB)\r\nRoot Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 169 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 12:00:29 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      OK        HARD  AI ANSWER OK - answered in 14.9s and contains 'Maria Santos'",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.021 second response time",
+        "CPU Load             OK        HARD  LOAD OK - total load average: 0.52, 0.52, 0.36",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 13.0% available (1013 of 7776 MiB)",
+        "Root Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 169 processes"
+    ]
+}

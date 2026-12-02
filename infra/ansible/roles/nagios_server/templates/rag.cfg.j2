@@ -1,0 +1,84 @@
+# Managed by Ansible
+define command {
+    command_name    rag_check_nrpe
+    command_line    /usr/lib/nagios/plugins/check_nrpe -H $HOSTADDRESS$ -c $ARG1$
+}
+define command {
+    command_name    rag_host_alive
+    command_line    /usr/lib/nagios/plugins/check_ping -H $HOSTADDRESS$ -w 3000.0,80% -c 5000.0,100% -p 3
+}
+define command {
+    command_name    rag_check_health
+    command_line    /usr/lib/nagios/plugins/check_http -I $HOSTADDRESS$ -p 8000 -u /health -t 15 -w 2 -c 5
+}
+
+define service {
+    name                    rag-service
+    use                     generic-service
+    check_interval          1
+    retry_interval          1
+    max_check_attempts      2
+    notifications_enabled   0
+    register                0
+}
+
+define host {
+    use                     generic-host
+    host_name               rag-app
+    alias                   RAG application server
+    address                 {{ app_private_ip }}
+    contact_groups          admins
+    check_command           rag_host_alive
+    max_check_attempts      2
+    notifications_enabled   0
+}
+
+define service {
+    use                     rag-service
+    host_name               rag-app
+    service_description     CPU Load
+    check_command           rag_check_nrpe!rag_load
+}
+define service {
+    use                     rag-service
+    host_name               rag-app
+    service_description     Memory
+    check_command           rag_check_nrpe!rag_mem
+}
+define service {
+    use                     rag-service
+    host_name               rag-app
+    service_description     Root Disk
+    check_command           rag_check_nrpe!rag_disk_root
+}
+define service {
+    use                     rag-service
+    host_name               rag-app
+    service_description     Total Processes
+    check_command           rag_check_nrpe!rag_total_procs
+}
+define service {
+    use                     rag-service
+    host_name               rag-app
+    service_description     Docker Containers
+    check_command           rag_check_nrpe!rag_docker
+}
+define service {
+    use                     rag-service
+    host_name               rag-app
+    service_description     App Health Endpoint
+    check_command           rag_check_health
+}
+
+define command {
+    command_name    rag_check_ask
+    command_line    /usr/local/lib/nagios/check_rag_ask.py --url http://$HOSTADDRESS$:8000 --warn {{ ai_warn_seconds }} --crit {{ ai_crit_seconds }} --timeout {{ ai_timeout_seconds }}
+}
+define service {
+    use                     rag-service
+    host_name               rag-app
+    service_description     AI Answer Check
+    check_command           rag_check_ask
+    check_interval          5
+    retry_interval          1
+}

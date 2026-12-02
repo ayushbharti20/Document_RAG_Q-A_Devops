@@ -1,0 +1,115 @@
+
+PLAY [Base setup for all servers] **********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+ok: [rag-monitor]
+
+TASK [common : Update apt cache] ***********************************************
+ok: [rag-monitor]
+ok: [rag-app]
+
+TASK [common : Install base packages] ******************************************
+ok: [rag-app]
+ok: [rag-monitor]
+
+TASK [common : Read current timezone] ******************************************
+ok: [rag-monitor]
+ok: [rag-app]
+
+TASK [common : Set timezone] ***************************************************
+skipping: [rag-app]
+skipping: [rag-monitor]
+
+TASK [common : Create swap file (only if missing)] *****************************
+ok: [rag-app]
+ok: [rag-monitor]
+
+TASK [common : Restrict swap file permissions] *********************************
+ok: [rag-app]
+ok: [rag-monitor]
+
+TASK [common : Format swap file] ***********************************************
+skipping: [rag-app]
+skipping: [rag-monitor]
+
+TASK [common : Enable swap now] ************************************************
+skipping: [rag-app]
+skipping: [rag-monitor]
+
+TASK [common : Keep swap enabled after reboot] *********************************
+ok: [rag-app]
+ok: [rag-monitor]
+
+PLAY [Docker on the application server] ****************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+TASK [docker : Create apt keyrings directory] **********************************
+ok: [rag-app]
+
+TASK [docker : Download Docker GPG key] ****************************************
+ok: [rag-app]
+
+TASK [docker : Add Docker apt repository] **************************************
+ok: [rag-app]
+
+TASK [docker : Install Docker Engine and Compose plugin] ***********************
+ok: [rag-app]
+
+TASK [docker : Enable and start Docker] ****************************************
+ok: [rag-app]
+
+TASK [docker : Let the ubuntu user run docker] *********************************
+ok: [rag-app]
+
+PLAY [Deploy the RAG application] **********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+TASK [app : Clone or update the application repository] ************************
+changed: [rag-app]
+
+TASK [app : Write the .env file (secrets come from the vault)] *****************
+changed: [rag-app]
+
+TASK [app : Build and start the Compose stack (background, no --wait)] *********
+ASYNC POLL on rag-app: jid=j524332592372.6903 started=True finished=False
+ASYNC POLL on rag-app: jid=j524332592372.6903 started=True finished=False
+ASYNC POLL on rag-app: jid=j524332592372.6903 started=True finished=False
+ASYNC OK on rag-app: jid=j524332592372.6903
+changed: [rag-app]
+
+TASK [app : Wait until /health returns 200 (model download can take 15+ minutes)] ***
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (120 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (119 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (118 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (117 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (116 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (115 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (114 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (113 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (112 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (111 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (110 retries left).
+ok: [rag-app]
+
+TASK [app : Seed sample.pdf and run the smoke test on the server] **************
+ok: [rag-app]
+
+TASK [app : Show smoke test output] ********************************************
+ok: [rag-app] => {
+    "smoke.stdout_lines": [
+        "OK: /health 200 (app_version=main, embedding=loaded, llm=loaded)",
+        "OK: /upload HTTP 201",
+        "OK: /ask 200 -> Maria Santos founded the Zorblax project in 1987 in Lisbon.",
+        "Timings (ms): retrieval=308.05, generation=15709.45, total=16019.46"
+    ]
+}
+
+PLAY RECAP *********************************************************************
+rag-app                    : ok=21   changed=3    unreachable=0    failed=0    skipped=3    rescued=0    ignored=0   
+rag-monitor                : ok=7    changed=0    unreachable=0    failed=0    skipped=3    rescued=0    ignored=0   
+

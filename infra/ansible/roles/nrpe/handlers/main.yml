@@ -1,0 +1,4 @@
+- name: Restart nrpe
+  ansible.builtin.systemd:
+    name: nagios-nrpe-server
+    state: restarted

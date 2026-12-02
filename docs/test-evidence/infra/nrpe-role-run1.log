@@ -1,0 +1,41 @@
+
+PLAY [Base setup for all servers] **********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+ok: [rag-monitor]
+
+PLAY [Docker on the application server] ****************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+PLAY [Deploy the RAG application] **********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+PLAY [NRPE agent on the application server] ************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+TASK [nrpe : Install NRPE agent and basic Nagios plugins] **********************
+changed: [rag-app]
+
+TASK [nrpe : Allow only localhost and the monitoring server (private IP)] ******
+changed: [rag-app]
+
+TASK [nrpe : Install the project's NRPE commands] ******************************
+changed: [rag-app]
+
+TASK [nrpe : Enable and start NRPE] ********************************************
+ok: [rag-app]
+
+RUNNING HANDLER [nrpe : Restart nrpe] ******************************************
+changed: [rag-app]
+
+PLAY RECAP *********************************************************************
+rag-app                    : ok=9    changed=4    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+rag-monitor                : ok=1    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

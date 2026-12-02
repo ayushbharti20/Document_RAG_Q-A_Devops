@@ -1,0 +1,82 @@
+- name: Install Nagios Core, web server and check_nrpe client
+  ansible.builtin.apt:
+    name:
+      - nagios4
+      - apache2
+      - nagios-nrpe-plugin
+      - monitoring-plugins-basic
+    state: present
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 120
+
+- name: Create the Nagios web admin user (digest authentication)
+  ansible.builtin.copy:
+    content: "nagiosadmin:Nagios4:{{ ('nagiosadmin:Nagios4:' ~ nagios_admin_password) | hash('md5') }}\n"
+    dest: /etc/nagios4/htdigest.users
+    owner: root
+    group: www-data
+    mode: "0640"
+  no_log: true
+  notify: Reload apache2
+
+- name: Apache config for the Nagios web interface (login required)
+  ansible.builtin.copy:
+    src: nagios_apache.conf
+    dest: /etc/apache2/conf-available/nagios4-cgi.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload apache2
+
+- name: Turn on Nagios web authentication
+  ansible.builtin.lineinfile:
+    path: /etc/nagios4/cgi.cfg
+    regexp: '^use_authentication='
+    line: use_authentication=1
+
+- name: Install host, command and service definitions for the RAG app
+  ansible.builtin.template:
+    src: rag.cfg.j2
+    dest: /etc/nagios4/conf.d/rag.cfg
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart nagios4
+
+- name: Validate the Nagios configuration before any restart
+  ansible.builtin.command: /usr/sbin/nagios4 -v /etc/nagios4/nagios.cfg
+  changed_when: false
+
+- name: Enable and start Nagios and Apache
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - nagios4
+    - apache2
+
+- name: Enable the Apache CGI module (needed for the Nagios pages)
+  ansible.builtin.command: a2enmod cgid
+  args:
+    creates: /etc/apache2/mods-enabled/cgid.load
+  notify: Restart apache2
+
+- name: Create directory for custom Nagios plugins
+  ansible.builtin.file:
+    path: /usr/local/lib/nagios
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the AI answer check plugin
+  ansible.builtin.copy:
+    src: check_rag_ask.py
+    dest: /usr/local/lib/nagios/check_rag_ask.py
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart nagios4

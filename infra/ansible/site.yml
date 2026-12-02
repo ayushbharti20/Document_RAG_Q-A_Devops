@@ -15,3 +15,17 @@
   become: true
   roles:
     - app
+
+- name: NRPE agent on the application server
+  hosts: app
+  become: true
+  roles:
+    - role: nrpe
+      tags: nrpe
+
+- name: Nagios Core on the monitoring server
+  hosts: monitor
+  become: true
+  roles:
+    - role: nagios_server
+      tags: nagios

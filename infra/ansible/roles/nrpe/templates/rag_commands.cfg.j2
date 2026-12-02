@@ -1,0 +1,6 @@
+# Managed by Ansible
+command[rag_load]=/usr/lib/nagios/plugins/check_load -w 4,3.5,3 -c 6,5,4
+command[rag_disk_root]=/usr/lib/nagios/plugins/check_disk -w 20% -c 10% -p /
+command[rag_total_procs]=/usr/lib/nagios/plugins/check_procs -w 300 -c 500
+command[rag_mem]=/usr/local/lib/nagios/check_mem.py 10 5
+command[rag_docker]=/usr/bin/sudo /usr/local/lib/nagios/check_docker_containers.py

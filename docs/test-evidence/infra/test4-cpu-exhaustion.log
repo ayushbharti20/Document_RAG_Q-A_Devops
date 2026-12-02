@@ -1,0 +1,94 @@
+=== BASELINE (all services OK)
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.27.37.254 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.27.37.254 closed."
+    ],
+    "stdout": "--- 2026-12-02 12:02:49 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      OK        HARD  AI ANSWER OK - answered in 14.9s and contains 'Maria Santos'\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.024 second response time\r\nCPU Load             OK        HARD  LOAD OK - total load average: 0.19, 0.44, 0.35\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 13.0% available (1012 of 7776 MiB)\r\nRoot Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 164 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 12:02:49 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      OK        HARD  AI ANSWER OK - answered in 14.9s and contains 'Maria Santos'",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.024 second response time",
+        "CPU Load             OK        HARD  LOAD OK - total load average: 0.19, 0.44, 0.35",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 13.0% available (1012 of 7776 MiB)",
+        "Root Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 164 processes"
+    ]
+}
+=== ACTION 2026-12-02 06:32:55: start 8 CPU burners on the 2-vCPU app server
+burners running: 8
+ 12:02:56 up  2:17,  1 user,  load average: 0.21, 0.38, 0.34
+waiting 100 s for the load average to climb...
+ 12:04:41 up  2:19,  2 users,  load average: 6.65, 2.64, 1.16
+=== first forced check (expect CPU Load CRITICAL, SOFT)
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.27.37.254 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.27.37.254 closed."
+    ],
+    "stdout": "--- 2026-12-02 12:05:53 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      CRITICAL  SOFT  AI ANSWER CRITICAL - no valid response (connection failed or no reply within 50s): timed out\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.072 second response time\r\nCPU Load             CRITICAL  HARD  LOAD CRITICAL - total load average: 6.95, 2.91, 1.27\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 13.1% available (1015 of 7776 MiB)\r\nRoot Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 189 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 12:05:53 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      CRITICAL  SOFT  AI ANSWER CRITICAL - no valid response (connection failed or no reply within 50s): timed out",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.072 second response time",
+        "CPU Load             CRITICAL  HARD  LOAD CRITICAL - total load average: 6.95, 2.91, 1.27",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 13.1% available (1015 of 7776 MiB)",
+        "Root Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 189 processes"
+    ]
+}
+=== second forced check (expect CPU Load CRITICAL, HARD)
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.27.37.254 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.27.37.254 closed."
+    ],
+    "stdout": "--- 2026-12-02 12:07:02 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      CRITICAL  HARD  AI ANSWER CRITICAL - answer correct but too slow: 49.3s (critical at 45s)\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.056 second response time\r\nCPU Load             CRITICAL  HARD  LOAD CRITICAL - total load average: 8.90, 4.34, 1.88\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 13.0% available (1009 of 7776 MiB)\r\nRoot Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 185 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 12:07:02 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      CRITICAL  HARD  AI ANSWER CRITICAL - answer correct but too slow: 49.3s (critical at 45s)",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.056 second response time",
+        "CPU Load             CRITICAL  HARD  LOAD CRITICAL - total load average: 8.90, 4.34, 1.88",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 13.0% available (1009 of 7776 MiB)",
+        "Root Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 185 processes"
+    ]
+}
+ 12:07:08 up  2:22,  2 users,  load average: 9.72, 5.56, 2.49
+>>> Refresh the Nagios Services page and take a SCREENSHOT (test4-cpu.png). Then press Enter: === ACTION 2026-12-02 06:39:18: stop the burners
+burners left: 0
+ 12:09:18 up  2:24,  1 user,  load average: 8.23, 6.44, 3.22
+waiting 150 s for the load to fall...
+=== recovery check
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.27.37.254 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.27.37.254 closed."
+    ],
+    "stdout": "--- 2026-12-02 12:12:50 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      OK        HARD  AI ANSWER OK - answered in 20.6s and contains 'Maria Santos'\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.053 second response time\r\nCPU Load             WARNING   HARD  LOAD WARNING - total load average: 0.95, 3.85, 2.73\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 13.2% available (1023 of 7776 MiB)\r\nRoot Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 171 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 12:12:50 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      OK        HARD  AI ANSWER OK - answered in 20.6s and contains 'Maria Santos'",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.053 second response time",
+        "CPU Load             WARNING   HARD  LOAD WARNING - total load average: 0.95, 3.85, 2.73",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 13.2% available (1023 of 7776 MiB)",
+        "Root Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 171 processes"
+    ]
+}

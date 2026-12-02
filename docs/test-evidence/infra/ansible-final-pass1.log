@@ -1,0 +1,8 @@
+
+PLAY [Base setup for all servers] **********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+ok: [rag-monitor]
+
+TASK [common : Update apt cache] ***********************************************

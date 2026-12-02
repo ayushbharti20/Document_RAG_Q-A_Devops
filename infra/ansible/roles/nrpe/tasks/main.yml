@@ -1,0 +1,57 @@
+- name: Install NRPE agent and basic Nagios plugins
+  ansible.builtin.apt:
+    name:
+      - nagios-nrpe-server
+      - monitoring-plugins-basic
+    state: present
+    lock_timeout: 120
+
+- name: Allow only localhost and the monitoring server (private IP)
+  ansible.builtin.lineinfile:
+    path: /etc/nagios/nrpe.cfg
+    regexp: '^allowed_hosts='
+    line: "allowed_hosts=127.0.0.1,::1,{{ monitor_private_ip }}"
+  notify: Restart nrpe
+
+- name: Install the project's NRPE commands
+  ansible.builtin.template:
+    src: rag_commands.cfg.j2
+    dest: /etc/nagios/nrpe.d/rag_commands.cfg
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart nrpe
+
+- name: Enable and start NRPE
+  ansible.builtin.systemd:
+    name: nagios-nrpe-server
+    enabled: true
+    state: started
+
+- name: Create directory for custom Nagios plugins
+  ansible.builtin.file:
+    path: /usr/local/lib/nagios
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install memory and Docker check scripts
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/usr/local/lib/nagios/{{ item }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - check_mem.py
+    - check_docker_containers.py
+
+- name: Allow nagios to run only the Docker check script via sudo
+  ansible.builtin.copy:
+    content: "nagios ALL=(root) NOPASSWD: /usr/local/lib/nagios/check_docker_containers.py\n"
+    dest: /etc/sudoers.d/nagios-docker
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s

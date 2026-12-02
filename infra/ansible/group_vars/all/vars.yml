@@ -1,1 +1,2 @@
 postgres_password: "{{ vault_postgres_password }}"
+nagios_admin_password: "{{ vault_nagios_admin_password }}"

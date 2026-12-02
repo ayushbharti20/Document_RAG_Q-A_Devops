@@ -1,0 +1,55 @@
+=== A: SLOW ANSWER, one request already being processed (expect WARNING, exit 1, about 30 s)
+  background request: HTTP 200 after 16.326522s
+AI ANSWER WARNING - answer correct but slow: 30.0s (warning at 25s) | response_time=29.983s;25;45;0;50 retrieval_ms=114ms;;;0 generation_ms=14705ms;;;0 sources=2;;;0
+plugin exit code: 1
+
+=== B: QUEUE FULL, three requests already in flight (expect WARNING 'busy', exit 1, instant)
+AI ANSWER WARNING - app is busy (HTTP 503, LLM queue full), not broken: {"detail":"LLM queue is full; please try again shortly."} | response_time=1.239s;25;45;0;50
+plugin exit code: 1
+  background request: HTTP 200 after 15.820635s
+  background request: HTTP 503 after 30.890410s
+  background request: HTTP 200 after 31.013602s
+
+=== C: what Nagios shows while one request is already being processed
+  background request: HTTP 200 after 16.462809s
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.27.37.254 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.27.37.254 closed."
+    ],
+    "stdout": "--- 2026-12-02 12:19:27 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      OK        HARD  AI ANSWER OK - answered in 18.9s and contains 'Maria Santos'\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.058 second response time\r\nCPU Load             OK        HARD  LOAD OK - total load average: 1.52, 1.58, 1.99\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 12.2% available (949 of 7776 MiB)\r\nRoot Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 172 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 12:19:27 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      OK        HARD  AI ANSWER OK - answered in 18.9s and contains 'Maria Santos'",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.058 second response time",
+        "CPU Load             OK        HARD  LOAD OK - total load average: 1.52, 1.58, 1.99",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 12.2% available (949 of 7776 MiB)",
+        "Root Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 172 processes"
+    ]
+}
+=== recovery check
+rag-monitor | CHANGED => {
+    "changed": true,
+    "rc": 0,
+    "stderr": "Shared connection to 3.27.37.254 closed.\r\n",
+    "stderr_lines": [
+        "Shared connection to 3.27.37.254 closed."
+    ],
+    "stdout": "--- 2026-12-02 12:20:10 Nagios view of rag-app\r\nHOST rag-app: UP\r\nAI Answer Check      OK        HARD  AI ANSWER OK - answered in 13.7s and contains 'Maria Santos'\r\nApp Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.024 second response time\r\nCPU Load             OK        HARD  LOAD OK - total load average: 0.77, 1.37, 1.90\r\nDocker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy\r\nMemory               OK        HARD  MEMORY OK - 13.0% available (1010 of 7776 MiB)\r\nRoot Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):\r\nTotal Processes      OK        HARD  PROCS OK: 172 processes\r\n",
+    "stdout_lines": [
+        "--- 2026-12-02 12:20:10 Nagios view of rag-app",
+        "HOST rag-app: UP",
+        "AI Answer Check      OK        HARD  AI ANSWER OK - answered in 13.7s and contains 'Maria Santos'",
+        "App Health Endpoint  OK        HARD  HTTP OK: HTTP/1.1 200 OK - 426 bytes in 0.024 second response time",
+        "CPU Load             OK        HARD  LOAD OK - total load average: 0.77, 1.37, 1.90",
+        "Docker Containers    OK        HARD  DOCKER OK - 3/3 containers up and healthy",
+        "Memory               OK        HARD  MEMORY OK - 13.0% available (1010 of 7776 MiB)",
+        "Root Disk            OK        HARD  DISK OK - free space: / 14811MiB (51% inode=95%):",
+        "Total Processes      OK        HARD  PROCS OK: 172 processes"
+    ]
+}

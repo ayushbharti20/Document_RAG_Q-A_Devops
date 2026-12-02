@@ -1,0 +1,38 @@
+
+PLAY [Base setup for all servers] **********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+ok: [rag-monitor]
+
+PLAY [Docker on the application server] ****************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+PLAY [Deploy the RAG application] **********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+PLAY [NRPE agent on the application server] ************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+PLAY [Nagios Core on the monitoring server] ************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-monitor]
+
+TASK [nagios_server : Install Nagios Core, web server and check_nrpe client] ***
+changed: [rag-monitor]
+
+TASK [nagios_server : Enable and start Nagios and Apache] **********************
+changed: [rag-monitor] => (item=nagios4)
+ok: [rag-monitor] => (item=apache2)
+
+PLAY RECAP *********************************************************************
+rag-app                    : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+rag-monitor                : ok=4    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
