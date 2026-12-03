@@ -1,0 +1,189 @@
+
+PLAY [Base setup for all servers] **********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-monitor]
+ok: [rag-app]
+
+TASK [common : Update apt cache] ***********************************************
+ok: [rag-app]
+ok: [rag-monitor]
+
+TASK [common : Install base packages] ******************************************
+changed: [rag-monitor]
+changed: [rag-app]
+
+TASK [common : Read current timezone] ******************************************
+ok: [rag-monitor]
+ok: [rag-app]
+
+TASK [common : Set timezone] ***************************************************
+changed: [rag-app]
+changed: [rag-monitor]
+
+TASK [common : Create swap file (only if missing)] *****************************
+changed: [rag-monitor]
+changed: [rag-app]
+
+TASK [common : Restrict swap file permissions] *********************************
+changed: [rag-app]
+changed: [rag-monitor]
+
+TASK [common : Format swap file] ***********************************************
+changed: [rag-app]
+changed: [rag-monitor]
+
+TASK [common : Enable swap now] ************************************************
+changed: [rag-app]
+changed: [rag-monitor]
+
+TASK [common : Keep swap enabled after reboot] *********************************
+changed: [rag-app]
+changed: [rag-monitor]
+
+PLAY [Docker on the application server] ****************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+TASK [docker : Create apt keyrings directory] **********************************
+ok: [rag-app]
+
+TASK [docker : Download Docker GPG key] ****************************************
+changed: [rag-app]
+
+TASK [docker : Add Docker apt repository] **************************************
+changed: [rag-app]
+
+TASK [docker : Install Docker Engine and Compose plugin] ***********************
+changed: [rag-app]
+
+TASK [docker : Enable and start Docker] ****************************************
+ok: [rag-app]
+
+TASK [docker : Let the ubuntu user run docker] *********************************
+changed: [rag-app]
+
+PLAY [Deploy the RAG application] **********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+TASK [app : Clone or update the application repository] ************************
+changed: [rag-app]
+
+TASK [app : Write the .env file (secrets come from the vault)] *****************
+changed: [rag-app]
+
+TASK [app : Build and start the Compose stack (background, no --wait)] *********
+ASYNC POLL on rag-app: jid=j954153427223.3492 started=True finished=False
+ASYNC POLL on rag-app: jid=j954153427223.3492 started=True finished=False
+ASYNC POLL on rag-app: jid=j954153427223.3492 started=True finished=False
+ASYNC OK on rag-app: jid=j954153427223.3492
+changed: [rag-app]
+
+TASK [app : Wait until /health returns 200 (model download can take 15+ minutes)] ***
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (120 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (119 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (118 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (117 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (116 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (115 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (114 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (113 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (112 retries left).
+FAILED - RETRYING: [rag-app]: Wait until /health returns 200 (model download can take 15+ minutes) (111 retries left).
+ok: [rag-app]
+
+TASK [app : Seed sample.pdf and run the smoke test on the server] **************
+ok: [rag-app]
+
+TASK [app : Show smoke test output] ********************************************
+ok: [rag-app] => {
+    "smoke.stdout_lines": [
+        "OK: /health 200 (app_version=main, embedding=loaded, llm=loaded)",
+        "OK: /upload HTTP 201",
+        "OK: /ask 200 -> Maria Santos founded the Zorblax project in 1987 in Lisbon.",
+        "Timings (ms): retrieval=229.63, generation=16659.67, total=16891.01"
+    ]
+}
+
+PLAY [NRPE agent on the application server] ************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-app]
+
+TASK [nrpe : Install NRPE agent and basic Nagios plugins] **********************
+changed: [rag-app]
+
+TASK [nrpe : Allow only localhost and the monitoring server (private IP)] ******
+changed: [rag-app]
+
+TASK [nrpe : Install the project's NRPE commands] ******************************
+changed: [rag-app]
+
+TASK [nrpe : Enable and start NRPE] ********************************************
+ok: [rag-app]
+
+TASK [nrpe : Create directory for custom Nagios plugins] ***********************
+changed: [rag-app]
+
+TASK [nrpe : Install memory and Docker check scripts] **************************
+changed: [rag-app] => (item=check_mem.py)
+changed: [rag-app] => (item=check_docker_containers.py)
+
+TASK [nrpe : Allow nagios to run only the Docker check script via sudo] ********
+changed: [rag-app]
+
+RUNNING HANDLER [nrpe : Restart nrpe] ******************************************
+changed: [rag-app]
+
+PLAY [Nagios Core on the monitoring server] ************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rag-monitor]
+
+TASK [nagios_server : Install Nagios Core, web server and check_nrpe client] ***
+changed: [rag-monitor]
+
+TASK [nagios_server : Create the Nagios web admin user (digest authentication)] ***
+changed: [rag-monitor]
+
+TASK [nagios_server : Apache config for the Nagios web interface (login required)] ***
+changed: [rag-monitor]
+
+TASK [nagios_server : Turn on Nagios web authentication] ***********************
+changed: [rag-monitor]
+
+TASK [nagios_server : Install host, command and service definitions for the RAG app] ***
+changed: [rag-monitor]
+
+TASK [nagios_server : Validate the Nagios configuration before any restart] ****
+ok: [rag-monitor]
+
+TASK [nagios_server : Enable and start Nagios and Apache] **********************
+changed: [rag-monitor] => (item=nagios4)
+ok: [rag-monitor] => (item=apache2)
+
+TASK [nagios_server : Enable the Apache CGI module (needed for the Nagios pages)] ***
+changed: [rag-monitor]
+
+TASK [nagios_server : Create directory for custom Nagios plugins] **************
+changed: [rag-monitor]
+
+TASK [nagios_server : Install the AI answer check plugin] **********************
+changed: [rag-monitor]
+
+RUNNING HANDLER [nagios_server : Reload apache2] *******************************
+changed: [rag-monitor]
+
+RUNNING HANDLER [nagios_server : Restart nagios4] ******************************
+changed: [rag-monitor]
+
+RUNNING HANDLER [nagios_server : Restart apache2] ******************************
+changed: [rag-monitor]
+
+PLAY RECAP *********************************************************************
+rag-app                    : ok=33   changed=21   unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+rag-monitor                : ok=24   changed=19   unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

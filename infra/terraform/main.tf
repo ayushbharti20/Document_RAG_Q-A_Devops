@@ -133,6 +133,10 @@ resource "aws_instance" "app" {
     http_tokens = "required"
   }
 
+  lifecycle {
+    ignore_changes = [ami, associate_public_ip_address]
+  }
+
   tags = {
     Name = "${var.project_name}-app"
     Role = "app"
@@ -154,6 +158,10 @@ resource "aws_instance" "monitor" {
 
   metadata_options {
     http_tokens = "required"
+  }
+
+  lifecycle {
+    ignore_changes = [ami, associate_public_ip_address]
   }
 
   tags = {
